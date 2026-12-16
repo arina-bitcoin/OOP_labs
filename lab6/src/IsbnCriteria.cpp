@@ -11,8 +11,8 @@ IsbnCriteria::IsbnCriteria(std::string isbn) : isbn_(std::move(isbn)) {
     }
 }
 
-bool IsbnCriteria::matches(const models::Book& book) const {
-    return book.getIsbn() == isbn_;
+bool IsbnCriteria::matches(const models::BookInfo& book) const {
+    return book.isbn == isbn_;
 }
 
 }

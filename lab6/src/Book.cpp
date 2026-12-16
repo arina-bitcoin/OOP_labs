@@ -1,6 +1,6 @@
 #include "models/Book.hpp"
 
-#include <iostream>
+#include <cmath>
 #include <stdexcept>
 #include <utility>
 
@@ -24,8 +24,8 @@ Book::Book(int id, std::string isbn, std::string title, int authorId, double pri
         throw std::invalid_argument("Author ID cannot be negative");
     }
 
-    if (price_ < 0.0) {
-        throw std::invalid_argument("Price cannot be negative");
+    if (!std::isfinite(price_) || price_ < 0.0) {
+        throw std::invalid_argument("Price must be a non-negative finite number");
     }
 }
 
@@ -49,29 +49,15 @@ double Book::getPrice() const noexcept {
     return price_;
 }
 
-void Book::setTitle(std::string title) {
-    if (title.empty()) {
-        throw std::invalid_argument("Title cannot be empty");
-    }
-
-    title_ = std::move(title);
-}
-
-void Book::setPrice(double price) {
-    if (price < 0.0) {
-        throw std::invalid_argument("Price cannot be negative");
-    }
-
-    price_ = price;
-}
-
-void Book::displayInfo() const {
-    std::cout << "ID: " << id_ << '\n'
-              << "ISBN: " << isbn_ << '\n'
-              << "Title: " << title_ << '\n'
-              << "Author ID: " << authorId_ << '\n'
-              << "Price: " << price_ << '\n'
-              << "Type: " << getBookType() << '\n';
+common::Attributes Book::attributes() const {
+    common::Attributes result;
+    result.set("id", id_);
+    result.set("isbn", isbn_);
+    result.set("title", title_);
+    result.set("authorId", authorId_);
+    result.set("price", price_);
+    result.set("bookType", getBookType());
+    return result;
 }
 
 }

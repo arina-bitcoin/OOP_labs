@@ -1,6 +1,6 @@
 #pragma once
 
-#include "models/Book.hpp"
+#include "models/BookInfo.hpp"
 
 namespace bookstore::criteria {
 
@@ -8,7 +8,7 @@ class IBookCriteria {
 public:
     virtual ~IBookCriteria() = default;
 
-    virtual bool matches(const models::Book& book) const = 0;
+    virtual bool matches(const models::BookInfo& book) const = 0;
 };
 
 }

@@ -11,8 +11,8 @@ TitleCriteria::TitleCriteria(std::string title) : title_(std::move(title)) {
     }
 }
 
-bool TitleCriteria::matches(const models::Book& book) const {
-    return book.getTitle().find(title_) != std::string::npos;
+bool TitleCriteria::matches(const models::BookInfo& book) const {
+    return book.title.find(title_) != std::string::npos;
 }
 
 }

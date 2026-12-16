@@ -1,39 +1,36 @@
 #pragma once
 
+#include "common/Attributes.hpp"
+#include "common/FieldDescriptor.hpp"
+#include "factories/IBookFactory.hpp"
 #include "models/Book.hpp"
 
 #include <functional>
 #include <map>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace bookstore::factories {
 
-struct BookData {
-    int id{0};
-    std::string isbn;
-    std::string title;
-    int authorId{0};
-    double price{0.0};
-
-    int pageCount{0};
-    std::string coverType;
-
-    std::string fileFormat;
-    double fileSizeMb{0.0};
-};
-
-class BookRegistry {
+class BookRegistry : public IBookFactory {
 public:
-    using BookCreator = std::function<std::unique_ptr<models::Book>(const BookData&)>;
+    using BookCreator = std::function<std::unique_ptr<models::Book>(const common::Attributes&)>;
 
 private:
-    std::map<std::string, BookCreator> creators_;
+    struct Entry {
+        BookCreator creator;
+        std::vector<common::FieldDescriptor> extraFields;
+    };
+
+    std::map<std::string, Entry> creators_;
 
 public:
-    void registerBookType(std::string type, BookCreator creator);
+    void registerBookType(std::string type, BookCreator creator, std::vector<common::FieldDescriptor> extraFields = {});
 
-    std::unique_ptr<models::Book> create(const std::string& type, const BookData& data) const;
+    std::unique_ptr<models::Book> create(const std::string& type, const common::Attributes& attributes) const override;
+    std::vector<std::string> registeredTypes() const override;
+    std::vector<common::FieldDescriptor> fieldsFor(const std::string& type) const override;
 };
 
 }

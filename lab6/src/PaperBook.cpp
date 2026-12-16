@@ -1,6 +1,5 @@
 #include "models/PaperBook.hpp"
 
-#include <iostream>
 #include <stdexcept>
 #include <utility>
 
@@ -20,6 +19,16 @@ PaperBook::PaperBook(
     }
 }
 
+PaperBook PaperBook::fromAttributes(const common::Attributes& attributes) {
+    return PaperBook(attributes.getInt("id"),
+        attributes.getString("isbn"),
+        attributes.getString("title"),
+        attributes.getInt("authorId"),
+        attributes.getDouble("price"),
+        attributes.getInt("pageCount"),
+        attributes.getString("coverType"));
+}
+
 int PaperBook::getPageCount() const noexcept {
     return pageCount_;
 }
@@ -28,14 +37,15 @@ const std::string& PaperBook::getCoverType() const noexcept {
     return coverType_;
 }
 
-std::string PaperBook::getBookType() const {
-    return "Paper";
+common::Attributes PaperBook::attributes() const {
+    common::Attributes result = Book::attributes();
+    result.set("pageCount", pageCount_);
+    result.set("coverType", coverType_);
+    return result;
 }
 
-void PaperBook::displayInfo() const {
-    Book::displayInfo();
-
-    std::cout << "Page count: " << pageCount_ << '\n' << "Cover type: " << coverType_ << '\n';
+std::string PaperBook::getBookType() const {
+    return std::string(kTypeName);
 }
 
 }

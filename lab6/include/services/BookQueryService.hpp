@@ -1,31 +1,43 @@
 #pragma once
 
-#include "factories/CriteriaRegistry.hpp"
-#include "models/Book.hpp"
-#include "repositories/IBookRepository.hpp"
+#include "criteria/IBookCriteria.hpp"
+#include "models/BookInfo.hpp"
+#include "repositories/IAuthorReader.hpp"
+#include "repositories/IBookReader.hpp"
+#include "services/IBookMetric.hpp"
+#include "services/IBookQueryService.hpp"
 
 #include <cstddef>
+#include <map>
+#include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
 namespace bookstore::services {
 
-class BookQueryService {
+class BookQueryService : public IBookQueryService {
 private:
-    const repositories::IBookRepository& bookRepository_;
-    const factories::CriteriaRegistry& criteriaRegistry_;
+    const repositories::IBookReader& bookRepository_;
+    const repositories::IAuthorReader& authorRepository_;
+    std::map<std::string, std::unique_ptr<IBookMetric>> metrics_;
+
+    models::BookInfo enrichWithAuthor(models::BookInfo book) const;
 
 public:
     BookQueryService(
-        const repositories::IBookRepository& bookRepository, const factories::CriteriaRegistry& criteriaRegistry);
+        const repositories::IBookReader& bookRepository, const repositories::IAuthorReader& authorRepository);
 
-    std::vector<const models::Book*> findBooks(const std::string& criterionType, const std::string& value) const;
-    std::size_t countBooks(const std::string& criterionType, const std::string& value) const;
-    std::vector<const models::Book*> getAllBooks() const;
+    void registerMetric(std::string key, std::unique_ptr<IBookMetric> metric);
 
-    double calculateTotalPrice() const;
-    double calculateAveragePrice() const;
-    std::vector<const models::Book*> getTopNByPrice(std::size_t count) const;
+    std::optional<models::BookInfo> getBookById(int id) const override;
+    std::vector<models::BookInfo> getAllBooks() const override;
+    std::vector<models::BookInfo> findBooks(const criteria::IBookCriteria& criterion) const override;
+    std::size_t countBooks(const criteria::IBookCriteria& criterion) const override;
+    double calculateTotalPrice() const override;
+    double calculateAveragePrice() const override;
+    std::vector<std::string> metricKeys() const override;
+    std::vector<models::BookInfo> getTopN(const std::string& metricKey, std::size_t count) const override;
 };
 
 }

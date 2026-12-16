@@ -1,29 +1,37 @@
 #pragma once
 
-#include "factories/BookRegistry.hpp"
-#include "factories/CriteriaRegistry.hpp"
+#include "common/Attributes.hpp"
+#include "criteria/IBookCriteria.hpp"
+#include "factories/IBookFactory.hpp"
+#include "repositories/IAuthorReader.hpp"
 #include "repositories/IBookRepository.hpp"
+#include "repositories/IOrderReader.hpp"
+#include "services/IBookCommandService.hpp"
 
 #include <cstddef>
 #include <string>
 
 namespace bookstore::services {
 
-class BookCommandService {
+class BookCommandService : public IBookCommandService {
 private:
     repositories::IBookRepository& bookRepository_;
-    factories::BookRegistry& bookRegistry_;
-    factories::CriteriaRegistry& criteriaRegistry_;
+    const factories::IBookFactory& bookFactory_;
+    const repositories::IAuthorReader& authorRepository_;
+    const repositories::IOrderReader& orderRepository_;
+
+    void ensureAuthorExists(int authorId) const;
 
 public:
     BookCommandService(repositories::IBookRepository& bookRepository,
-        factories::BookRegistry& bookRegistry,
-        factories::CriteriaRegistry& criteriaRegistry);
+        const factories::IBookFactory& bookFactory,
+        const repositories::IAuthorReader& authorRepository,
+        const repositories::IOrderReader& orderRepository);
 
-    void addBook(const std::string& type, const factories::BookData& data);
-    bool updateBook(const std::string& type, const factories::BookData& data);
-    bool removeBook(int id);
-    std::size_t removeBooksByCriteria(const std::string& criterionType, const std::string& value);
+    void addBook(const std::string& type, const common::Attributes& attributes) override;
+    bool updateBook(int id, const std::string& type, const common::Attributes& attributes) override;
+    bool removeBook(int id) override;
+    std::size_t removeBooksByCriteria(const criteria::IBookCriteria& criterion) override;
 };
 
 }

@@ -5,6 +5,18 @@
 
 namespace bookstore::repositories {
 
+models::BookInfo BookRepository::toInfo(const models::Book& book) {
+    models::BookInfo info;
+    info.id = book.getId();
+    info.isbn = book.getIsbn();
+    info.title = book.getTitle();
+    info.authorId = book.getAuthorId();
+    info.bookType = book.getBookType();
+    info.price = book.getPrice();
+    info.attributes = book.attributes();
+    return info;
+}
+
 void BookRepository::add(std::unique_ptr<models::Book> book) {
     if (!book) {
         throw std::invalid_argument("Book cannot be null");
@@ -18,22 +30,22 @@ void BookRepository::add(std::unique_ptr<models::Book> book) {
     }
 }
 
-const models::Book* BookRepository::findById(int id) const {
+std::optional<models::BookInfo> BookRepository::findById(int id) const {
     const auto it = books_.find(id);
 
     if (it == books_.end()) {
-        return nullptr;
+        return std::nullopt;
     }
 
-    return it->second.get();
+    return toInfo(*it->second);
 }
 
-std::vector<const models::Book*> BookRepository::findAll() const {
-    std::vector<const models::Book*> result;
+std::vector<models::BookInfo> BookRepository::findAll() const {
+    std::vector<models::BookInfo> result;
     result.reserve(books_.size());
 
     for (const auto& entry : books_) {
-        result.push_back(entry.second.get());
+        result.push_back(toInfo(*entry.second));
     }
 
     return result;

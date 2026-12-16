@@ -1,5 +1,6 @@
 #include "models/Order.hpp"
 
+#include <cmath>
 #include <stdexcept>
 
 namespace bookstore::models {
@@ -18,8 +19,8 @@ Order::Order(int id, int bookId, int quantity, double unitPrice)
         throw std::invalid_argument("Quantity must be positive");
     }
 
-    if (unitPrice_ < 0.0) {
-        throw std::invalid_argument("Unit price cannot be negative");
+    if (!std::isfinite(unitPrice_) || unitPrice_ < 0.0) {
+        throw std::invalid_argument("Unit price must be a non-negative finite number");
     }
 }
 

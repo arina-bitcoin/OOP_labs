@@ -1,6 +1,6 @@
 #include "models/ElectronicBook.hpp"
 
-#include <iostream>
+#include <cmath>
 #include <stdexcept>
 #include <utility>
 
@@ -15,9 +15,19 @@ ElectronicBook::ElectronicBook(
         throw std::invalid_argument("File format cannot be empty");
     }
 
-    if (fileSizeMb_ <= 0.0) {
+    if (!std::isfinite(fileSizeMb_) || fileSizeMb_ <= 0.0) {
         throw std::invalid_argument("File size must be positive");
     }
+}
+
+ElectronicBook ElectronicBook::fromAttributes(const common::Attributes& attributes) {
+    return ElectronicBook(attributes.getInt("id"),
+        attributes.getString("isbn"),
+        attributes.getString("title"),
+        attributes.getInt("authorId"),
+        attributes.getDouble("price"),
+        attributes.getString("fileFormat"),
+        attributes.getDouble("fileSizeMb"));
 }
 
 const std::string& ElectronicBook::getFileFormat() const noexcept {
@@ -28,14 +38,15 @@ double ElectronicBook::getFileSizeMb() const noexcept {
     return fileSizeMb_;
 }
 
-std::string ElectronicBook::getBookType() const {
-    return "Electronic";
+common::Attributes ElectronicBook::attributes() const {
+    common::Attributes result = Book::attributes();
+    result.set("fileFormat", fileFormat_);
+    result.set("fileSizeMb", fileSizeMb_);
+    return result;
 }
 
-void ElectronicBook::displayInfo() const {
-    Book::displayInfo();
-
-    std::cout << "File format: " << fileFormat_ << '\n' << "File size: " << fileSizeMb_ << " MB\n";
+std::string ElectronicBook::getBookType() const {
+    return std::string(kTypeName);
 }
 
 }

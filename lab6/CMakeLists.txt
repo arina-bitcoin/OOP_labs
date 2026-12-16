@@ -9,29 +9,41 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(project_options INTERFACE)
 
 target_compile_options(project_options INTERFACE
-    $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall -Wextra -Wpedantic -Werror -g -fsanitize=address,undefined -fno-omit-frame-pointer>
+    $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall -Wextra -Wpedantic -Werror -g -fsanitize=address,undefined -fno-omit-frame-pointer>
     $<$<CXX_COMPILER_ID:MSVC>:/W4 /WX>
 )
 
 target_link_options(project_options INTERFACE
-    $<$<CXX_COMPILER_ID:GNU,Clang>:-fsanitize=address,undefined>
+    $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-fsanitize=address,undefined>
 )
 
 add_library(lab6_core
+    src/Attributes.cpp
     src/Author.cpp
+    src/AuthorCommandService.cpp
+    src/AuthorQueryService.cpp
     src/AuthorRepository.cpp
+    src/AuthorCountryCriteria.cpp
     src/Book.cpp
     src/BookCommandService.cpp
+    src/BookMetrics.cpp
     src/BookQueryService.cpp
     src/BookRegistry.cpp
     src/BookRepository.cpp
+    src/CompositeCriteria.cpp
+    src/ConsoleBookPrinter.cpp
+    src/ConsoleInput.cpp
     src/ConsoleMenu.cpp
     src/CriteriaRegistry.cpp
     src/ElectronicBook.cpp
     src/IsbnCriteria.cpp
+    src/JsonBookPrinter.cpp
     src/Order.cpp
+    src/OrderCommandService.cpp
+    src/OrderQueryService.cpp
     src/OrderRepository.cpp
     src/PaperBook.cpp
+    src/PriceRangeCriteria.cpp
     src/TitleCriteria.cpp
 )
 
@@ -64,6 +76,9 @@ if(TEST_SOURCES)
                         INTERFACE_SYSTEM_INCLUDE_DIRECTORIES "${gtest_includes}"
                     )
                 endif()
+                target_compile_options(${gtest_target} PRIVATE
+                    $<$<CXX_COMPILER_ID:Clang,AppleClang>:-Wno-character-conversion>
+                )
             endif()
         endforeach()
     endif()

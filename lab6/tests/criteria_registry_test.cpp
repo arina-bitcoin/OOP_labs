@@ -6,42 +6,47 @@
 
 #include <gtest/gtest.h>
 
+#include "common/Attributes.hpp"
 #include "criteria/IsbnCriteria.hpp"
-#include "criteria/TitleCriteria.hpp"
-#include "models/PaperBook.hpp"
+#include "models/BookInfo.hpp"
 
 namespace bookstore::factories {
 namespace {
 
-TEST(CriteriaRegistryTest, CreatesRegisteredCriteria) {
+TEST(CriteriaRegistryTest, CreatesRegisteredCriteriaWithParams) {
     CriteriaRegistry registry;
-    registry.registerCriteria(
-        "isbn", [](const std::string& value) { return std::make_unique<criteria::IsbnCriteria>(value); });
-    registry.registerCriteria(
-        "title", [](const std::string& value) { return std::make_unique<criteria::TitleCriteria>(value); });
+    registry.registerCriteria(std::string(criteria::IsbnCriteria::kKey),
+        [](const common::Attributes& params) {
+            return std::make_unique<criteria::IsbnCriteria>(params.getString("isbn"));
+        },
+        {{"isbn", "ISBN: ", common::FieldKind::String}});
 
-    const models::PaperBook book(1, "ISBN-1", "Clean Architecture", 1, 500.0, 400, "Hardcover");
+    common::Attributes params;
+    params.set("isbn", std::string("ISBN-1"));
 
-    EXPECT_TRUE(registry.create("isbn", "ISBN-1")->matches(book));
-    EXPECT_TRUE(registry.create("title", "Architecture")->matches(book));
+    models::BookInfo book;
+    book.isbn = "ISBN-1";
+
+    EXPECT_TRUE(registry.create("isbn", params)->matches(book));
+    EXPECT_EQ(registry.fieldsFor("isbn").size(), 1U);
+    EXPECT_EQ(registry.registeredKeys(), std::vector<std::string>{"isbn"});
 }
 
-TEST(CriteriaRegistryTest_Throw, RejectsInvalidRegistration) {
+TEST(CriteriaRegistryTest_Throw, RejectsInvalidRegistrationAndUnknownKey) {
     CriteriaRegistry registry;
-    const auto creator = [](const std::string& value) { return std::make_unique<criteria::IsbnCriteria>(value); };
-    registry.registerCriteria("isbn", creator);
+    const auto creator = [](const common::Attributes& params) {
+        return std::make_unique<criteria::IsbnCriteria>(params.getString("isbn"));
+    };
+    registry.registerCriteria("isbn", creator, {});
+    registry.registerCriteria(
+        "broken", [](const common::Attributes&) { return std::unique_ptr<criteria::IBookCriteria>{}; }, {});
 
-    EXPECT_THROW(registry.registerCriteria("", creator), std::invalid_argument);
-    EXPECT_THROW(registry.registerCriteria("empty", nullptr), std::invalid_argument);
-    EXPECT_THROW(registry.registerCriteria("isbn", creator), std::invalid_argument);
-}
-
-TEST(CriteriaRegistryTest_Throw, RejectsUnknownKeyAndNullCreatorResult) {
-    CriteriaRegistry registry;
-    registry.registerCriteria("broken", [](const std::string&) { return std::unique_ptr<criteria::IBookCriteria>{}; });
-
-    EXPECT_THROW(registry.create("unknown", "value"), std::invalid_argument);
-    EXPECT_THROW(registry.create("broken", "value"), std::runtime_error);
+    EXPECT_THROW(registry.registerCriteria("", creator, {}), std::invalid_argument);
+    EXPECT_THROW(registry.registerCriteria("empty", nullptr, {}), std::invalid_argument);
+    EXPECT_THROW(registry.registerCriteria("isbn", creator, {}), std::invalid_argument);
+    EXPECT_THROW(registry.create("unknown", {}), std::invalid_argument);
+    EXPECT_THROW(registry.fieldsFor("unknown"), std::invalid_argument);
+    EXPECT_THROW(registry.create("broken", {}), std::runtime_error);
 }
 
 }

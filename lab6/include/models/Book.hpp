@@ -1,16 +1,18 @@
 #pragma once
 
+#include "common/Attributes.hpp"
+
 #include <string>
 
 namespace bookstore::models {
 
 class Book {
 protected:
-    int id_;
-    std::string title_;
-    std::string isbn_;
-    int authorId_;
-    double price_;
+    const int id_;
+    const std::string title_;
+    const std::string isbn_;
+    const int authorId_;
+    const double price_;
 
 public:
     Book(int id, std::string isbn, std::string title, int authorId, double price);
@@ -22,11 +24,8 @@ public:
     int getAuthorId() const noexcept;
     double getPrice() const noexcept;
 
-    void setTitle(std::string title);
-    void setPrice(double price);
-
+    virtual common::Attributes attributes() const;
     virtual std::string getBookType() const = 0;
-    virtual void displayInfo() const = 0;
 };
 
 }

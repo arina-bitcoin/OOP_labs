@@ -1,5 +1,6 @@
 #include "models/Order.hpp"
 
+#include <limits>
 #include <stdexcept>
 
 #include <gtest/gtest.h>
@@ -32,6 +33,7 @@ TEST(OrderTest_Throw, RejectsInvalidConstructorArguments) {
     EXPECT_THROW(Order(1, 1, 0, 10.0), std::invalid_argument);
     EXPECT_THROW(Order(1, 1, -2, 10.0), std::invalid_argument);
     EXPECT_THROW(Order(1, 1, 1, -0.5), std::invalid_argument);
+    EXPECT_THROW(Order(1, 1, 1, std::numeric_limits<double>::infinity()), std::invalid_argument);
 }
 
 TEST(OrderTest_Throw, RejectsNonPositiveQuantityUpdate) {

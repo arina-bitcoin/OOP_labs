@@ -3,17 +3,21 @@
 #include "criteria/IBookCriteria.hpp"
 
 #include <string>
+#include <string_view>
 
 namespace bookstore::criteria {
 
 class TitleCriteria : public IBookCriteria {
+public:
+    static constexpr std::string_view kKey = "title";
+
 private:
-    std::string title_;
+    const std::string title_;
 
 public:
     explicit TitleCriteria(std::string title);
 
-    bool matches(const models::Book& book) const override;
+    bool matches(const models::BookInfo& book) const override;
 };
 
 }

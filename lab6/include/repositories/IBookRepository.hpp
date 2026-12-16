@@ -1,21 +1,13 @@
 #pragma once
 
-#include "models/Book.hpp"
-
-#include <memory>
-#include <vector>
+#include "repositories/IBookReader.hpp"
+#include "repositories/IBookWriter.hpp"
 
 namespace bookstore::repositories {
 
-class IBookRepository {
+class IBookRepository : public IBookReader, public IBookWriter {
 public:
-    virtual ~IBookRepository() = default;
-
-    virtual void add(std::unique_ptr<models::Book> book) = 0;
-    virtual const models::Book* findById(int id) const = 0;
-    virtual std::vector<const models::Book*> findAll() const = 0;
-    virtual bool update(std::unique_ptr<models::Book> book) = 0;
-    virtual bool remove(int id) = 0;
+    ~IBookRepository() override = default;
 };
 
 }

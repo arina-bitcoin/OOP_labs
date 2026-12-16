@@ -1,43 +1,97 @@
 #include "criteria/IsbnCriteria.hpp"
 
+#include <memory>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 #include <gtest/gtest.h>
 
+#include "criteria/AuthorCountryCriteria.hpp"
+#include "criteria/CompositeCriteria.hpp"
+#include "criteria/PriceRangeCriteria.hpp"
 #include "criteria/TitleCriteria.hpp"
-#include "models/PaperBook.hpp"
+#include "models/Author.hpp"
+#include "models/BookInfo.hpp"
+#include "repositories/AuthorRepository.hpp"
 
 namespace bookstore::criteria {
 namespace {
 
-const models::PaperBook kBook(1, "978-5-17-000001-1", "The Lord of the Rings", 1, 1200.0, 1100, "Hardcover");
-
-TEST(CriteriaTest, MatchesBookByExactIsbn) {
-    const IsbnCriteria criterion("978-5-17-000001-1");
-
-    EXPECT_TRUE(criterion.matches(kBook));
+models::BookInfo makeBookInfo(int id, const std::string& isbn, const std::string& title, int authorId, double price) {
+    models::BookInfo info;
+    info.id = id;
+    info.isbn = isbn;
+    info.title = title;
+    info.authorId = authorId;
+    info.price = price;
+    return info;
 }
 
-TEST(CriteriaTest, MatchesBookByTitleSubstring) {
-    const TitleCriteria fullMatch("The Lord of the Rings");
-    const TitleCriteria partialMatch("Lord of");
+TEST(CriteriaTest, MatchesByIsbnTitleAndPriceRange) {
+    const models::BookInfo book = makeBookInfo(1, "ISBN-1", "The Lord of the Rings", 1, 600.0);
 
-    EXPECT_TRUE(fullMatch.matches(kBook));
-    EXPECT_TRUE(partialMatch.matches(kBook));
+    EXPECT_TRUE(IsbnCriteria("ISBN-1").matches(book));
+    EXPECT_TRUE(TitleCriteria("Lord of").matches(book));
+    EXPECT_TRUE(PriceRangeCriteria(500.0, 700.0).matches(book));
+    EXPECT_TRUE(PriceRangeCriteria(600.0, 600.0).matches(book));
 }
 
-TEST(CriteriaTest_Fail, DoesNotMatchDifferentIsbnOrCaseMismatchedTitle) {
-    const IsbnCriteria wrongIsbn("978-5-17-999999-9");
-    const TitleCriteria wrongCase("lord of");
+TEST(CriteriaTest, MatchesAuthorCountryThroughRepositorySnapshot) {
+    repositories::AuthorRepository authors;
+    authors.add(models::Author(1, "J.R.R.", "Tolkien", "UK"));
+    authors.add(models::Author(2, "Robert", "Martin", "USA"));
 
-    EXPECT_FALSE(wrongIsbn.matches(kBook));
-    EXPECT_FALSE(wrongCase.matches(kBook));
+    const AuthorCountryCriteria ukAuthors("UK", authors);
+
+    EXPECT_TRUE(ukAuthors.matches(makeBookInfo(1, "ISBN-1", "The Hobbit", 1, 500.0)));
+    EXPECT_FALSE(ukAuthors.matches(makeBookInfo(2, "ISBN-2", "Clean Code", 2, 500.0)));
 }
 
-TEST(CriteriaTest_Throw, RejectsEmptyCriteriaValues) {
+TEST(CriteriaTest, ComposesCriteriaWithAndOrNot) {
+    const models::BookInfo book = makeBookInfo(1, "ISBN-1", "Clean Code", 1, 500.0);
+
+    std::vector<std::unique_ptr<IBookCriteria>> andChildren;
+    andChildren.push_back(std::make_unique<TitleCriteria>("Clean"));
+    andChildren.push_back(std::make_unique<PriceRangeCriteria>(400.0, 600.0));
+    const AndCriteria andCriterion(std::move(andChildren));
+
+    std::vector<std::unique_ptr<IBookCriteria>> orChildren;
+    orChildren.push_back(std::make_unique<TitleCriteria>("Hobbit"));
+    orChildren.push_back(std::make_unique<IsbnCriteria>("ISBN-1"));
+    const OrCriteria orCriterion(std::move(orChildren));
+
+    const NotCriteria notCriterion(std::make_unique<TitleCriteria>("Hobbit"));
+
+    EXPECT_TRUE(andCriterion.matches(book));
+    EXPECT_TRUE(orCriterion.matches(book));
+    EXPECT_TRUE(notCriterion.matches(book));
+}
+
+TEST(CriteriaTest_Fail, RejectsNonMatchingValues) {
+    const models::BookInfo book = makeBookInfo(1, "ISBN-1", "Clean Code", 1, 500.0);
+
+    EXPECT_FALSE(IsbnCriteria("ISBN-2").matches(book));
+    EXPECT_FALSE(TitleCriteria("clean").matches(book));
+    EXPECT_FALSE(PriceRangeCriteria(100.0, 499.99).matches(book));
+
+    std::vector<std::unique_ptr<IBookCriteria>> children;
+    children.push_back(std::make_unique<TitleCriteria>("Clean"));
+    children.push_back(std::make_unique<PriceRangeCriteria>(600.0, 700.0));
+    EXPECT_FALSE(AndCriteria(std::move(children)).matches(book));
+}
+
+TEST(CriteriaTest_Throw, RejectsInvalidCriteriaArguments) {
     EXPECT_THROW(IsbnCriteria(""), std::invalid_argument);
     EXPECT_THROW(TitleCriteria(""), std::invalid_argument);
+    EXPECT_THROW(PriceRangeCriteria(-1.0, 100.0), std::invalid_argument);
+    EXPECT_THROW(PriceRangeCriteria(200.0, 100.0), std::invalid_argument);
+    EXPECT_THROW(AndCriteria({}), std::invalid_argument);
+    EXPECT_THROW(OrCriteria({}), std::invalid_argument);
+    EXPECT_THROW(NotCriteria(nullptr), std::invalid_argument);
+
+    const repositories::AuthorRepository authors;
+    EXPECT_THROW(AuthorCountryCriteria("", authors), std::invalid_argument);
 }
 
 }
