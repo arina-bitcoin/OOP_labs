@@ -24,24 +24,31 @@ add_library(lab6_core
     src/AuthorQueryService.cpp
     src/AuthorRepository.cpp
     src/AuthorCountryCriteria.cpp
+    src/AuthorsMenu.cpp
     src/Book.cpp
     src/BookCommandService.cpp
+    src/BookInfoEnricher.cpp
     src/BookMetrics.cpp
     src/BookQueryService.cpp
     src/BookRegistry.cpp
     src/BookRepository.cpp
+    src/BooksMenu.cpp
     src/CompositeCriteria.cpp
     src/ConsoleBookPrinter.cpp
     src/ConsoleInput.cpp
     src/ConsoleMenu.cpp
+    src/CriteriaComposerRegistry.cpp
+    src/CriteriaComposers.cpp
+    src/CriteriaPrompter.cpp
     src/CriteriaRegistry.cpp
     src/ElectronicBook.cpp
     src/IsbnCriteria.cpp
-    src/JsonBookPrinter.cpp
+    src/MenuErrorHandler.cpp
     src/Order.cpp
     src/OrderCommandService.cpp
     src/OrderQueryService.cpp
     src/OrderRepository.cpp
+    src/OrdersMenu.cpp
     src/PaperBook.cpp
     src/PriceRangeCriteria.cpp
     src/TitleCriteria.cpp

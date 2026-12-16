@@ -21,27 +21,19 @@ ElectronicBook::ElectronicBook(
 }
 
 ElectronicBook ElectronicBook::fromAttributes(const common::Attributes& attributes) {
-    return ElectronicBook(attributes.getInt("id"),
-        attributes.getString("isbn"),
-        attributes.getString("title"),
-        attributes.getInt("authorId"),
-        attributes.getDouble("price"),
-        attributes.getString("fileFormat"),
-        attributes.getDouble("fileSizeMb"));
-}
-
-const std::string& ElectronicBook::getFileFormat() const noexcept {
-    return fileFormat_;
-}
-
-double ElectronicBook::getFileSizeMb() const noexcept {
-    return fileSizeMb_;
+    return ElectronicBook(attributes.getInt(kIdKey),
+        attributes.getString(kIsbnKey),
+        attributes.getString(kTitleKey),
+        attributes.getInt(kAuthorIdKey),
+        attributes.getDouble(kPriceKey),
+        attributes.getString(kFileFormatKey),
+        attributes.getDouble(kFileSizeMbKey));
 }
 
 common::Attributes ElectronicBook::attributes() const {
     common::Attributes result = Book::attributes();
-    result.set("fileFormat", fileFormat_);
-    result.set("fileSizeMb", fileSizeMb_);
+    result.set(kFileFormatKey, fileFormat_);
+    result.set(kFileSizeMbKey, fileSizeMb_);
     return result;
 }
 

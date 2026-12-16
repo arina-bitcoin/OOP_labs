@@ -11,6 +11,8 @@ namespace bookstore::models {
 class ElectronicBook : public Book {
 public:
     static constexpr std::string_view kTypeName = "electronic";
+    inline static const std::string kFileFormatKey = "fileFormat";
+    inline static const std::string kFileSizeMbKey = "fileSizeMb";
 
 private:
     const std::string fileFormat_;
@@ -26,9 +28,6 @@ public:
         double fileSizeMb);
 
     static ElectronicBook fromAttributes(const common::Attributes& attributes);
-
-    const std::string& getFileFormat() const noexcept;
-    double getFileSizeMb() const noexcept;
 
     common::Attributes attributes() const override;
     std::string getBookType() const override;

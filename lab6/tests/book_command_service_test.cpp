@@ -7,8 +7,10 @@
 #include <gtest/gtest.h>
 
 #include "common/Attributes.hpp"
+#include "criteria/IBookCriteria.hpp"
 #include "criteria/TitleCriteria.hpp"
 #include "factories/BookRegistry.hpp"
+#include "models/BookInfo.hpp"
 #include "models/ElectronicBook.hpp"
 #include "models/PaperBook.hpp"
 #include "repositories/AuthorRepository.hpp"
@@ -55,7 +57,7 @@ TEST(BookCommandServiceTest, AddsUpdatesAndRemovesBookWithoutChangingType) {
     BookCommandServiceEnv env;
     env.service.addBook("paper", BookCommandServiceEnv::makePaperAttributes(1, 1, "Initial", 100.0));
 
-    EXPECT_TRUE(env.service.updateBook(1, "paper", BookCommandServiceEnv::makePaperAttributes(1, 2, "Updated", 180.0)));
+    EXPECT_TRUE(env.service.updateBook("paper", BookCommandServiceEnv::makePaperAttributes(1, 2, "Updated", 180.0)));
     const auto stored = env.bookRepository.findById(1);
     ASSERT_TRUE(stored.has_value());
     EXPECT_EQ(stored->title, "Updated");
@@ -84,8 +86,7 @@ TEST(BookCommandServiceTest_Fail, ReturnsFalseForUnknownBookAndZeroForNoMatches)
     BookCommandServiceEnv env;
     env.service.addBook("paper", BookCommandServiceEnv::makePaperAttributes(1, 1, "The Hobbit", 400.0));
 
-    EXPECT_FALSE(
-        env.service.updateBook(99, "paper", BookCommandServiceEnv::makePaperAttributes(99, 1, "Missing", 100.0)));
+    EXPECT_FALSE(env.service.updateBook("paper", BookCommandServiceEnv::makePaperAttributes(99, 1, "Missing", 100.0)));
     EXPECT_FALSE(env.service.removeBook(99));
     EXPECT_EQ(env.service.removeBooksByCriteria(criteria::TitleCriteria("Unknown")), 0U);
 }
@@ -98,10 +99,41 @@ TEST(BookCommandServiceTest_Throw, RejectsTypeChangeAndUnknownAuthor) {
     electronicAttributes.set("fileFormat", std::string("PDF"));
     electronicAttributes.set("fileSizeMb", 10.0);
 
-    EXPECT_THROW(env.service.updateBook(1, "electronic", electronicAttributes), std::invalid_argument);
+    EXPECT_THROW(env.service.updateBook("electronic", electronicAttributes), std::invalid_argument);
     EXPECT_THROW(env.service.addBook("paper", BookCommandServiceEnv::makePaperAttributes(2, 99, "Orphan", 100.0)),
         std::invalid_argument);
     EXPECT_EQ(env.bookRepository.findById(1)->bookType, "paper");
+}
+
+TEST(BookCommandServiceTest_Throw, UpdateIsKeyedByAttributeIdSoAnotherBooksTypeCannotBeChanged) {
+    BookCommandServiceEnv env;
+    env.service.addBook("paper", BookCommandServiceEnv::makePaperAttributes(1, 1, "Paper", 100.0));
+    common::Attributes electronic = BookCommandServiceEnv::makePaperAttributes(2, 1, "Electronic", 100.0);
+    electronic.set("fileFormat", std::string("PDF"));
+    electronic.set("fileSizeMb", 3.0);
+    env.service.addBook("electronic", electronic);
+
+    EXPECT_THROW(env.service.updateBook("paper", BookCommandServiceEnv::makePaperAttributes(2, 1, "Hijack", 1.0)),
+        std::invalid_argument);
+    EXPECT_EQ(env.bookRepository.findById(2)->bookType, "electronic");
+    EXPECT_EQ(env.bookRepository.findById(2)->title, "Electronic");
+}
+
+TEST(BookCommandServiceTest, CriteriaSeeSameAuthorNameWhenRemovingAsWhenQuerying) {
+    BookCommandServiceEnv env;
+    env.service.addBook("paper", BookCommandServiceEnv::makePaperAttributes(1, 1, "Hobbit", 100.0));
+    env.service.addBook("paper", BookCommandServiceEnv::makePaperAttributes(2, 2, "Clean Code", 100.0));
+
+    class AuthorNameCriteria : public criteria::IBookCriteria {
+    public:
+        bool matches(const models::BookInfo& book) const override {
+            return book.authorName.find("Tolkien") != std::string::npos;
+        }
+    };
+
+    EXPECT_EQ(env.service.removeBooksByCriteria(AuthorNameCriteria()), 1U);
+    EXPECT_FALSE(env.bookRepository.findById(1).has_value());
+    EXPECT_TRUE(env.bookRepository.findById(2).has_value());
 }
 
 TEST(BookCommandServiceTest_Throw, ProtectsBooksWithOrdersFromRemovalAtomically) {

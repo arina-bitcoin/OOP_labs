@@ -13,7 +13,7 @@ public:
     virtual ~IBookCommandService() = default;
 
     virtual void addBook(const std::string& type, const common::Attributes& attributes) = 0;
-    virtual bool updateBook(int id, const std::string& type, const common::Attributes& attributes) = 0;
+    virtual bool updateBook(const std::string& type, const common::Attributes& attributes) = 0;
     virtual bool removeBook(int id) = 0;
     virtual std::size_t removeBooksByCriteria(const criteria::IBookCriteria& criterion) = 0;
 };

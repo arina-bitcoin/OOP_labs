@@ -2,6 +2,7 @@
 
 #include "criteria/IBookCriteria.hpp"
 
+#include <string>
 #include <string_view>
 
 namespace bookstore::criteria {
@@ -9,6 +10,8 @@ namespace bookstore::criteria {
 class PriceRangeCriteria : public IBookCriteria {
 public:
     static constexpr std::string_view kKey = "priceRange";
+    inline static const std::string kMinPriceParamKey = "minPrice";
+    inline static const std::string kMaxPriceParamKey = "maxPrice";
 
 private:
     const double minPrice_;

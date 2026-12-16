@@ -19,13 +19,6 @@ public:
     const std::string& getLastName() const noexcept;
     std::string getFullName() const;
     const std::string& getCountry() const noexcept;
-
-    void setFirstName(std::string firstName);
-    void setLastName(std::string lastName);
-    void setCountry(std::string country);
-
-    bool operator<(const Author& other) const noexcept;
-    bool operator==(const Author& other) const noexcept;
 };
 
 }

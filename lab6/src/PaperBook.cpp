@@ -20,27 +20,19 @@ PaperBook::PaperBook(
 }
 
 PaperBook PaperBook::fromAttributes(const common::Attributes& attributes) {
-    return PaperBook(attributes.getInt("id"),
-        attributes.getString("isbn"),
-        attributes.getString("title"),
-        attributes.getInt("authorId"),
-        attributes.getDouble("price"),
-        attributes.getInt("pageCount"),
-        attributes.getString("coverType"));
-}
-
-int PaperBook::getPageCount() const noexcept {
-    return pageCount_;
-}
-
-const std::string& PaperBook::getCoverType() const noexcept {
-    return coverType_;
+    return PaperBook(attributes.getInt(kIdKey),
+        attributes.getString(kIsbnKey),
+        attributes.getString(kTitleKey),
+        attributes.getInt(kAuthorIdKey),
+        attributes.getDouble(kPriceKey),
+        attributes.getInt(kPageCountKey),
+        attributes.getString(kCoverTypeKey));
 }
 
 common::Attributes PaperBook::attributes() const {
     common::Attributes result = Book::attributes();
-    result.set("pageCount", pageCount_);
-    result.set("coverType", coverType_);
+    result.set(kPageCountKey, pageCount_);
+    result.set(kCoverTypeKey, coverType_);
     return result;
 }
 

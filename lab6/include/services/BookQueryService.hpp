@@ -4,6 +4,7 @@
 #include "models/BookInfo.hpp"
 #include "repositories/IAuthorReader.hpp"
 #include "repositories/IBookReader.hpp"
+#include "services/BookInfoEnricher.hpp"
 #include "services/IBookMetric.hpp"
 #include "services/IBookQueryService.hpp"
 
@@ -19,10 +20,8 @@ namespace bookstore::services {
 class BookQueryService : public IBookQueryService {
 private:
     const repositories::IBookReader& bookRepository_;
-    const repositories::IAuthorReader& authorRepository_;
+    BookInfoEnricher enricher_;
     std::map<std::string, std::unique_ptr<IBookMetric>> metrics_;
-
-    models::BookInfo enrichWithAuthor(models::BookInfo book) const;
 
 public:
     BookQueryService(

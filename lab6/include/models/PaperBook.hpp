@@ -11,6 +11,8 @@ namespace bookstore::models {
 class PaperBook : public Book {
 public:
     static constexpr std::string_view kTypeName = "paper";
+    inline static const std::string kPageCountKey = "pageCount";
+    inline static const std::string kCoverTypeKey = "coverType";
 
 private:
     const int pageCount_;
@@ -21,9 +23,6 @@ public:
         int id, std::string isbn, std::string title, int authorId, double price, int pageCount, std::string coverType);
 
     static PaperBook fromAttributes(const common::Attributes& attributes);
-
-    int getPageCount() const noexcept;
-    const std::string& getCoverType() const noexcept;
 
     common::Attributes attributes() const override;
     std::string getBookType() const override;

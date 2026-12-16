@@ -17,16 +17,18 @@ TEST(CriteriaRegistryTest, CreatesRegisteredCriteriaWithParams) {
     CriteriaRegistry registry;
     registry.registerCriteria(std::string(criteria::IsbnCriteria::kKey),
         [](const common::Attributes& params) {
-            return std::make_unique<criteria::IsbnCriteria>(params.getString("isbn"));
+            return std::make_unique<criteria::IsbnCriteria>(params.getString(criteria::IsbnCriteria::kIsbnParamKey));
         },
-        {{"isbn", "ISBN: ", common::FieldKind::String}});
+        {{criteria::IsbnCriteria::kIsbnParamKey, "ISBN: ", common::FieldKind::String}});
 
     common::Attributes params;
-    params.set("isbn", std::string("ISBN-1"));
+    params.set(criteria::IsbnCriteria::kIsbnParamKey, std::string("ISBN-1"));
 
     models::BookInfo book;
     book.isbn = "ISBN-1";
 
+    EXPECT_TRUE(registry.hasCriteria("isbn"));
+    EXPECT_FALSE(registry.hasCriteria("unknown"));
     EXPECT_TRUE(registry.create("isbn", params)->matches(book));
     EXPECT_EQ(registry.fieldsFor("isbn").size(), 1U);
     EXPECT_EQ(registry.registeredKeys(), std::vector<std::string>{"isbn"});
@@ -35,7 +37,7 @@ TEST(CriteriaRegistryTest, CreatesRegisteredCriteriaWithParams) {
 TEST(CriteriaRegistryTest_Throw, RejectsInvalidRegistrationAndUnknownKey) {
     CriteriaRegistry registry;
     const auto creator = [](const common::Attributes& params) {
-        return std::make_unique<criteria::IsbnCriteria>(params.getString("isbn"));
+        return std::make_unique<criteria::IsbnCriteria>(params.getString(criteria::IsbnCriteria::kIsbnParamKey));
     };
     registry.registerCriteria("isbn", creator, {});
     registry.registerCriteria(

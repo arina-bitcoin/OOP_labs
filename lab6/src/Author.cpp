@@ -40,32 +40,4 @@ const std::string& Author::getCountry() const noexcept {
     return country_;
 }
 
-void Author::setFirstName(std::string firstName) {
-    if (firstName.empty()) {
-        throw std::invalid_argument("First name cannot be empty");
-    }
-
-    firstName_ = std::move(firstName);
-}
-
-void Author::setLastName(std::string lastName) {
-    if (lastName.empty()) {
-        throw std::invalid_argument("Last name cannot be empty");
-    }
-
-    lastName_ = std::move(lastName);
-}
-
-void Author::setCountry(std::string country) {
-    country_ = std::move(country);
-}
-
-bool Author::operator<(const Author& other) const noexcept {
-    return id_ < other.id_;
-}
-
-bool Author::operator==(const Author& other) const noexcept {
-    return id_ == other.id_;
-}
-
 }

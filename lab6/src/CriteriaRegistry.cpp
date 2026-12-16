@@ -22,6 +22,10 @@ void CriteriaRegistry::registerCriteria(
     }
 }
 
+bool CriteriaRegistry::hasCriteria(const std::string& key) const {
+    return creators_.contains(key);
+}
+
 std::unique_ptr<criteria::IBookCriteria> CriteriaRegistry::create(
     const std::string& key, const common::Attributes& params) const {
     const auto it = creators_.find(key);

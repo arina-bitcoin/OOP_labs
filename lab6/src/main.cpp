@@ -8,8 +8,11 @@
 #include "criteria/PriceRangeCriteria.hpp"
 #include "criteria/TitleCriteria.hpp"
 #include "factories/BookRegistry.hpp"
+#include "factories/CriteriaComposerRegistry.hpp"
+#include "factories/CriteriaComposers.hpp"
 #include "factories/CriteriaRegistry.hpp"
 #include "models/Author.hpp"
+#include "models/Book.hpp"
 #include "models/ElectronicBook.hpp"
 #include "models/PaperBook.hpp"
 #include "repositories/AuthorRepository.hpp"
@@ -22,27 +25,33 @@
 #include "services/BookQueryService.hpp"
 #include "services/OrderCommandService.hpp"
 #include "services/OrderQueryService.hpp"
+#include "ui/AuthorsMenu.hpp"
+#include "ui/BooksMenu.hpp"
 #include "ui/ConsoleBookPrinter.hpp"
 #include "ui/ConsoleMenu.hpp"
+#include "ui/CriteriaPrompter.hpp"
+#include "ui/OrdersMenu.hpp"
 
 namespace {
 
 void registerBookTypes(bookstore::factories::BookRegistry& bookRegistry) {
     using bookstore::common::FieldKind;
+    using bookstore::models::ElectronicBook;
+    using bookstore::models::PaperBook;
 
-    bookRegistry.registerBookType(std::string(bookstore::models::PaperBook::kTypeName),
+    bookRegistry.registerBookType(std::string(PaperBook::kTypeName),
         [](const bookstore::common::Attributes& attributes) {
-            return std::make_unique<bookstore::models::PaperBook>(
-                bookstore::models::PaperBook::fromAttributes(attributes));
+            return std::make_unique<PaperBook>(PaperBook::fromAttributes(attributes));
         },
-        {{"pageCount", "Page count: ", FieldKind::Int}, {"coverType", "Cover type: ", FieldKind::String}});
+        {{PaperBook::kPageCountKey, "Page count: ", FieldKind::Int},
+            {PaperBook::kCoverTypeKey, "Cover type: ", FieldKind::String}});
 
-    bookRegistry.registerBookType(std::string(bookstore::models::ElectronicBook::kTypeName),
+    bookRegistry.registerBookType(std::string(ElectronicBook::kTypeName),
         [](const bookstore::common::Attributes& attributes) {
-            return std::make_unique<bookstore::models::ElectronicBook>(
-                bookstore::models::ElectronicBook::fromAttributes(attributes));
+            return std::make_unique<ElectronicBook>(ElectronicBook::fromAttributes(attributes));
         },
-        {{"fileFormat", "File format: ", FieldKind::String}, {"fileSizeMb", "File size (MB): ", FieldKind::Double}});
+        {{ElectronicBook::kFileFormatKey, "File format: ", FieldKind::String},
+            {ElectronicBook::kFileSizeMbKey, "File size (MB): ", FieldKind::Double}});
 }
 
 void registerCriteria(bookstore::factories::CriteriaRegistry& criteriaRegistry,
@@ -51,29 +60,42 @@ void registerCriteria(bookstore::factories::CriteriaRegistry& criteriaRegistry,
 
     criteriaRegistry.registerCriteria(std::string(bookstore::criteria::IsbnCriteria::kKey),
         [](const bookstore::common::Attributes& params) {
-            return std::make_unique<bookstore::criteria::IsbnCriteria>(params.getString("isbn"));
+            return std::make_unique<bookstore::criteria::IsbnCriteria>(
+                params.getString(bookstore::criteria::IsbnCriteria::kIsbnParamKey));
         },
-        {{"isbn", "ISBN: ", FieldKind::String}});
+        {{bookstore::criteria::IsbnCriteria::kIsbnParamKey, "ISBN: ", FieldKind::String}});
 
     criteriaRegistry.registerCriteria(std::string(bookstore::criteria::TitleCriteria::kKey),
         [](const bookstore::common::Attributes& params) {
-            return std::make_unique<bookstore::criteria::TitleCriteria>(params.getString("title"));
+            return std::make_unique<bookstore::criteria::TitleCriteria>(
+                params.getString(bookstore::criteria::TitleCriteria::kTitleParamKey));
         },
-        {{"title", "Title substring: ", FieldKind::String}});
+        {{bookstore::criteria::TitleCriteria::kTitleParamKey, "Title substring: ", FieldKind::String}});
 
     criteriaRegistry.registerCriteria(std::string(bookstore::criteria::PriceRangeCriteria::kKey),
         [](const bookstore::common::Attributes& params) {
             return std::make_unique<bookstore::criteria::PriceRangeCriteria>(
-                params.getDouble("minPrice"), params.getDouble("maxPrice"));
+                params.getDouble(bookstore::criteria::PriceRangeCriteria::kMinPriceParamKey),
+                params.getDouble(bookstore::criteria::PriceRangeCriteria::kMaxPriceParamKey));
         },
-        {{"minPrice", "Min price: ", FieldKind::Double}, {"maxPrice", "Max price: ", FieldKind::Double}});
+        {{bookstore::criteria::PriceRangeCriteria::kMinPriceParamKey, "Min price: ", FieldKind::Double},
+            {bookstore::criteria::PriceRangeCriteria::kMaxPriceParamKey, "Max price: ", FieldKind::Double}});
 
     criteriaRegistry.registerCriteria(std::string(bookstore::criteria::AuthorCountryCriteria::kKey),
         [&authorRepository](const bookstore::common::Attributes& params) {
             return std::make_unique<bookstore::criteria::AuthorCountryCriteria>(
-                params.getString("country"), authorRepository);
+                params.getString(bookstore::criteria::AuthorCountryCriteria::kCountryParamKey), authorRepository);
         },
-        {{"country", "Author country: ", FieldKind::String}});
+        {{bookstore::criteria::AuthorCountryCriteria::kCountryParamKey, "Author country: ", FieldKind::String}});
+}
+
+void registerCriteriaComposers(bookstore::factories::CriteriaComposerRegistry& composerRegistry) {
+    namespace factories = bookstore::factories;
+
+    composerRegistry.registerComposer("and", std::make_unique<factories::AndCriteriaComposer>());
+    composerRegistry.registerComposer("or", std::make_unique<factories::OrCriteriaComposer>());
+    composerRegistry.registerComposer("not", std::make_unique<factories::NotCriteriaComposer>());
+    composerRegistry.registerComposer("xor", std::make_unique<factories::XorCriteriaComposer>());
 }
 
 }
@@ -85,9 +107,11 @@ int main() {
         bookstore::repositories::OrderRepository orderRepository;
         bookstore::factories::BookRegistry bookRegistry;
         bookstore::factories::CriteriaRegistry criteriaRegistry;
+        bookstore::factories::CriteriaComposerRegistry composerRegistry;
 
         registerBookTypes(bookRegistry);
         registerCriteria(criteriaRegistry, authorRepository);
+        registerCriteriaComposers(composerRegistry);
 
         authorRepository.add(bookstore::models::Author(1, "J.R.R.", "Tolkien", "United Kingdom"));
         authorRepository.add(bookstore::models::Author(2, "Robert", "Martin", "USA"));
@@ -105,15 +129,12 @@ int main() {
         bookstore::services::OrderQueryService orderQueries(orderRepository);
         bookstore::ui::ConsoleBookPrinter bookPrinter;
 
-        bookstore::ui::ConsoleMenu menu(bookCommands,
-            bookQueries,
-            authorCommands,
-            authorQueries,
-            orderCommands,
-            orderQueries,
-            bookRegistry,
-            criteriaRegistry,
-            bookPrinter);
+        bookstore::ui::CriteriaPrompter criteriaPrompter(criteriaRegistry, composerRegistry);
+        bookstore::ui::BooksMenu booksMenu(bookCommands, bookQueries, bookRegistry, bookPrinter, criteriaPrompter);
+        bookstore::ui::AuthorsMenu authorsMenu(authorCommands, authorQueries);
+        bookstore::ui::OrdersMenu ordersMenu(orderCommands, orderQueries);
+
+        bookstore::ui::ConsoleMenu menu(booksMenu, authorsMenu, ordersMenu);
 
         menu.run();
     } catch (const std::exception& exception) {

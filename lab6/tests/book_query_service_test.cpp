@@ -67,6 +67,23 @@ TEST(BookQueryServiceTest, EnrichesBooksWithAuthorNameAndFindsByCompositeCriteri
     EXPECT_EQ(single->authorName, "J.R.R. Tolkien");
 }
 
+TEST(BookQueryServiceTest, CountsWithTheSameEnrichedViewAsSearch) {
+    BookQueryServiceEnv env;
+    env.addPaper(1, 1, "Clean Code", 500.0, 400);
+    env.addPaper(2, 2, "Clean Architecture", 700.0, 300);
+
+    class AuthorNameCriteria : public criteria::IBookCriteria {
+    public:
+        bool matches(const models::BookInfo& book) const override {
+            return book.authorName.find("Tolkien") != std::string::npos;
+        }
+    };
+
+    const AuthorNameCriteria criterion;
+    EXPECT_EQ(env.service.countBooks(criterion), env.service.findBooks(criterion).size());
+    EXPECT_EQ(env.service.countBooks(criterion), 1U);
+}
+
 TEST(BookQueryServiceTest, CalculatesTotalAndAveragePrice) {
     BookQueryServiceEnv env;
     env.addPaper(1, 1, "First", 100.0, 100);
@@ -100,6 +117,24 @@ TEST(BookQueryServiceTest, SupportsDifferentTopNMetrics) {
     ASSERT_EQ(bySize.size(), 1U);
     EXPECT_EQ(bySize[0].id, 4);
     EXPECT_EQ(env.service.metricKeys(), std::vector<std::string>({"fileSize", "pages", "price"}));
+}
+
+TEST(BookQueryServiceTest, MetricsDependOnAttributesRatherThanConcreteBookType) {
+    models::BookInfo comic;
+    comic.bookType = "comic";
+    comic.attributes.set(models::PaperBook::kPageCountKey, 750);
+
+    models::BookInfo audioWithSize;
+    audioWithSize.bookType = "audio";
+    audioWithSize.attributes.set(models::ElectronicBook::kFileSizeMbKey, 42.5);
+
+    const PageCountMetric pageMetric;
+    const FileSizeMetric sizeMetric;
+
+    ASSERT_TRUE(pageMetric.valueOf(comic).has_value());
+    EXPECT_DOUBLE_EQ(*pageMetric.valueOf(comic), 750.0);
+    ASSERT_TRUE(sizeMetric.valueOf(audioWithSize).has_value());
+    EXPECT_DOUBLE_EQ(*sizeMetric.valueOf(audioWithSize), 42.5);
 }
 
 TEST(BookQueryServiceTest_Fail, ReturnsEmptyResultsAndZeroStatsWhenRepositoryIsEmpty) {

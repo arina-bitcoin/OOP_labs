@@ -2,10 +2,33 @@
 
 #include <cmath>
 #include <cstddef>
+#include <iomanip>
+#include <locale>
+#include <sstream>
 #include <stdexcept>
 #include <utility>
 
 namespace bookstore::common {
+namespace {
+
+std::string formatDouble(double value) {
+    std::string text;
+
+    for (int precision = 15; precision <= 17; ++precision) {
+        std::ostringstream out;
+        out.imbue(std::locale::classic());
+        out << std::setprecision(precision) << value;
+        text = out.str();
+
+        if (std::stod(text) == value) {
+            break;
+        }
+    }
+
+    return text;
+}
+
+}
 
 void Attributes::set(const std::string& key, std::string value) {
     values_[key] = std::move(value);
@@ -16,11 +39,7 @@ void Attributes::set(const std::string& key, int value) {
 }
 
 void Attributes::set(const std::string& key, double value) {
-    values_[key] = std::to_string(value);
-}
-
-bool Attributes::contains(const std::string& key) const {
-    return values_.contains(key);
+    values_[key] = formatDouble(value);
 }
 
 std::string Attributes::getString(const std::string& key) const {

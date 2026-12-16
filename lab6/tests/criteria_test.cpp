@@ -48,7 +48,7 @@ TEST(CriteriaTest, MatchesAuthorCountryThroughRepositorySnapshot) {
     EXPECT_FALSE(ukAuthors.matches(makeBookInfo(2, "ISBN-2", "Clean Code", 2, 500.0)));
 }
 
-TEST(CriteriaTest, ComposesCriteriaWithAndOrNot) {
+TEST(CriteriaTest, ComposesCriteriaWithAndOrXorNot) {
     const models::BookInfo book = makeBookInfo(1, "ISBN-1", "Clean Code", 1, 500.0);
 
     std::vector<std::unique_ptr<IBookCriteria>> andChildren;
@@ -61,10 +61,16 @@ TEST(CriteriaTest, ComposesCriteriaWithAndOrNot) {
     orChildren.push_back(std::make_unique<IsbnCriteria>("ISBN-1"));
     const OrCriteria orCriterion(std::move(orChildren));
 
+    std::vector<std::unique_ptr<IBookCriteria>> xorChildren;
+    xorChildren.push_back(std::make_unique<TitleCriteria>("Clean"));
+    xorChildren.push_back(std::make_unique<TitleCriteria>("Hobbit"));
+    const XorCriteria xorCriterion(std::move(xorChildren));
+
     const NotCriteria notCriterion(std::make_unique<TitleCriteria>("Hobbit"));
 
     EXPECT_TRUE(andCriterion.matches(book));
     EXPECT_TRUE(orCriterion.matches(book));
+    EXPECT_TRUE(xorCriterion.matches(book));
     EXPECT_TRUE(notCriterion.matches(book));
 }
 
@@ -75,10 +81,20 @@ TEST(CriteriaTest_Fail, RejectsNonMatchingValues) {
     EXPECT_FALSE(TitleCriteria("clean").matches(book));
     EXPECT_FALSE(PriceRangeCriteria(100.0, 499.99).matches(book));
 
-    std::vector<std::unique_ptr<IBookCriteria>> children;
-    children.push_back(std::make_unique<TitleCriteria>("Clean"));
-    children.push_back(std::make_unique<PriceRangeCriteria>(600.0, 700.0));
-    EXPECT_FALSE(AndCriteria(std::move(children)).matches(book));
+    std::vector<std::unique_ptr<IBookCriteria>> andChildren;
+    andChildren.push_back(std::make_unique<TitleCriteria>("Clean"));
+    andChildren.push_back(std::make_unique<PriceRangeCriteria>(600.0, 700.0));
+    EXPECT_FALSE(AndCriteria(std::move(andChildren)).matches(book));
+
+    std::vector<std::unique_ptr<IBookCriteria>> xorBothTrue;
+    xorBothTrue.push_back(std::make_unique<TitleCriteria>("Clean"));
+    xorBothTrue.push_back(std::make_unique<PriceRangeCriteria>(400.0, 600.0));
+    EXPECT_FALSE(XorCriteria(std::move(xorBothTrue)).matches(book));
+
+    std::vector<std::unique_ptr<IBookCriteria>> xorBothFalse;
+    xorBothFalse.push_back(std::make_unique<TitleCriteria>("Hobbit"));
+    xorBothFalse.push_back(std::make_unique<PriceRangeCriteria>(600.0, 700.0));
+    EXPECT_FALSE(XorCriteria(std::move(xorBothFalse)).matches(book));
 }
 
 TEST(CriteriaTest_Throw, RejectsInvalidCriteriaArguments) {
@@ -88,6 +104,7 @@ TEST(CriteriaTest_Throw, RejectsInvalidCriteriaArguments) {
     EXPECT_THROW(PriceRangeCriteria(200.0, 100.0), std::invalid_argument);
     EXPECT_THROW(AndCriteria({}), std::invalid_argument);
     EXPECT_THROW(OrCriteria({}), std::invalid_argument);
+    EXPECT_THROW(XorCriteria({}), std::invalid_argument);
     EXPECT_THROW(NotCriteria(nullptr), std::invalid_argument);
 
     const repositories::AuthorRepository authors;

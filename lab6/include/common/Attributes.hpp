@@ -11,7 +11,6 @@ public:
     void set(const std::string& key, int value);
     void set(const std::string& key, double value);
 
-    bool contains(const std::string& key) const;
     std::string getString(const std::string& key) const;
     int getInt(const std::string& key) const;
     double getDouble(const std::string& key) const;

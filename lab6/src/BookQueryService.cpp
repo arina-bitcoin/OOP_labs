@@ -12,7 +12,7 @@ namespace bookstore::services {
 
 BookQueryService::BookQueryService(
     const repositories::IBookReader& bookRepository, const repositories::IAuthorReader& authorRepository)
-    : bookRepository_(bookRepository), authorRepository_(authorRepository) {}
+    : bookRepository_(bookRepository), enricher_(authorRepository) {}
 
 void BookQueryService::registerMetric(std::string key, std::unique_ptr<IBookMetric> metric) {
     if (key.empty() || !metric) {
@@ -26,12 +26,6 @@ void BookQueryService::registerMetric(std::string key, std::unique_ptr<IBookMetr
     }
 }
 
-models::BookInfo BookQueryService::enrichWithAuthor(models::BookInfo book) const {
-    const auto author = authorRepository_.findById(book.authorId);
-    book.authorName = author.has_value() ? author->getFullName() : "<unknown>";
-    return book;
-}
-
 std::optional<models::BookInfo> BookQueryService::getBookById(int id) const {
     const auto book = bookRepository_.findById(id);
 
@@ -39,14 +33,14 @@ std::optional<models::BookInfo> BookQueryService::getBookById(int id) const {
         return std::nullopt;
     }
 
-    return enrichWithAuthor(*book);
+    return enricher_.enrich(*book);
 }
 
 std::vector<models::BookInfo> BookQueryService::getAllBooks() const {
     auto books = bookRepository_.findAll();
 
     for (auto& book : books) {
-        book = enrichWithAuthor(std::move(book));
+        book = enricher_.enrich(std::move(book));
     }
 
     return books;
@@ -64,7 +58,7 @@ std::vector<models::BookInfo> BookQueryService::findBooks(const criteria::IBookC
 }
 
 std::size_t BookQueryService::countBooks(const criteria::IBookCriteria& criterion) const {
-    const auto books = bookRepository_.findAll();
+    const auto books = getAllBooks();
 
     return static_cast<std::size_t>(std::count_if(
         books.begin(), books.end(), [&criterion](const models::BookInfo& book) { return criterion.matches(book); }));

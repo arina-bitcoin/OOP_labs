@@ -13,8 +13,4 @@ std::vector<models::Order> OrderQueryService::getAllOrders() const {
     return orderRepository_.findAll();
 }
 
-std::vector<models::Order> OrderQueryService::getOrdersByBookId(int bookId) const {
-    return orderRepository_.findByBookId(bookId);
-}
-
 }

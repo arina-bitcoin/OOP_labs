@@ -28,6 +28,7 @@ private:
 public:
     void registerCriteria(std::string key, CriteriaCreator creator, std::vector<common::FieldDescriptor> fields);
 
+    bool hasCriteria(const std::string& key) const override;
     std::unique_ptr<criteria::IBookCriteria> create(
         const std::string& key, const common::Attributes& params) const override;
     std::vector<std::string> registeredKeys() const override;

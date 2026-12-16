@@ -12,6 +12,7 @@ namespace bookstore::criteria {
 class AuthorCountryCriteria : public IBookCriteria {
 public:
     static constexpr std::string_view kKey = "authorCountry";
+    inline static const std::string kCountryParamKey = "country";
 
 private:
     const std::string country_;

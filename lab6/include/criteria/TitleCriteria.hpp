@@ -10,6 +10,7 @@ namespace bookstore::criteria {
 class TitleCriteria : public IBookCriteria {
 public:
     static constexpr std::string_view kKey = "title";
+    inline static const std::string kTitleParamKey = "title";
 
 private:
     const std::string title_;

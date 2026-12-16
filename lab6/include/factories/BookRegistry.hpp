@@ -3,6 +3,7 @@
 #include "common/Attributes.hpp"
 #include "common/FieldDescriptor.hpp"
 #include "factories/IBookFactory.hpp"
+#include "factories/IBookTypeCatalog.hpp"
 #include "models/Book.hpp"
 
 #include <functional>
@@ -13,7 +14,7 @@
 
 namespace bookstore::factories {
 
-class BookRegistry : public IBookFactory {
+class BookRegistry : public IBookFactory, public IBookTypeCatalog {
 public:
     using BookCreator = std::function<std::unique_ptr<models::Book>(const common::Attributes&)>;
 

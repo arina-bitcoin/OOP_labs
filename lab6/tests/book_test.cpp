@@ -31,8 +31,8 @@ TEST(BookTest, CreatesPaperBookFromAttributes) {
     EXPECT_EQ(book.getTitle(), "The Hobbit");
     EXPECT_EQ(book.getAuthorId(), 10);
     EXPECT_DOUBLE_EQ(book.getPrice(), 499.99);
-    EXPECT_EQ(book.getPageCount(), 310);
-    EXPECT_EQ(book.getCoverType(), "Hardcover");
+    EXPECT_EQ(book.attributes().getInt("pageCount"), 310);
+    EXPECT_EQ(book.attributes().getString("coverType"), "Hardcover");
     EXPECT_EQ(book.getBookType(), PaperBook::kTypeName);
 }
 
@@ -48,8 +48,8 @@ TEST(BookTest, CreatesElectronicBookFromAttributes) {
 
     const ElectronicBook book = ElectronicBook::fromAttributes(attributes);
 
-    EXPECT_EQ(book.getFileFormat(), "EPUB");
-    EXPECT_DOUBLE_EQ(book.getFileSizeMb(), 4.25);
+    EXPECT_EQ(book.attributes().getString("fileFormat"), "EPUB");
+    EXPECT_DOUBLE_EQ(book.attributes().getDouble("fileSizeMb"), 4.25);
     EXPECT_EQ(book.getBookType(), ElectronicBook::kTypeName);
 }
 

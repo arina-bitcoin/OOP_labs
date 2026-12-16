@@ -7,6 +7,14 @@
 namespace bookstore::models {
 
 class Book {
+public:
+    inline static const std::string kIdKey = "id";
+    inline static const std::string kIsbnKey = "isbn";
+    inline static const std::string kTitleKey = "title";
+    inline static const std::string kAuthorIdKey = "authorId";
+    inline static const std::string kPriceKey = "price";
+    inline static const std::string kBookTypeKey = "bookType";
+
 protected:
     const int id_;
     const std::string title_;

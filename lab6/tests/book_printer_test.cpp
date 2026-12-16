@@ -5,7 +5,6 @@
 #include <gtest/gtest.h>
 
 #include "models/BookInfo.hpp"
-#include "ui/JsonBookPrinter.hpp"
 
 namespace bookstore::ui {
 namespace {
@@ -38,19 +37,6 @@ TEST(BookPrinterTest, FormatsCustomBookTypeToConsoleTextWithoutDomainChanges) {
     EXPECT_NE(text.find("Author: J.R.R. Tolkien\n"), std::string::npos);
     EXPECT_NE(text.find("Type: audio\n"), std::string::npos);
     EXPECT_NE(text.find("durationMin: 540\n"), std::string::npos);
-}
-
-TEST(BookPrinterTest, FormatsBookToJsonWithEscapedStrings) {
-    const JsonBookPrinter printer;
-
-    const std::string json = printer.format(makeBookInfo());
-
-    EXPECT_NE(json.find("\"id\":1"), std::string::npos);
-    EXPECT_NE(json.find("\"title\":\"The \\\"Hobbit\\\"\""), std::string::npos);
-    EXPECT_NE(json.find("\"authorName\":\"J.R.R. Tolkien\""), std::string::npos);
-    EXPECT_NE(json.find("\"durationMin\":\"540\""), std::string::npos);
-    EXPECT_EQ(json.front(), '{');
-    EXPECT_EQ(json.back(), '}');
 }
 
 }

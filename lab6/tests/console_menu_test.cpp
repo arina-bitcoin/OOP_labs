@@ -12,11 +12,12 @@
 
 #include "common/Attributes.hpp"
 #include "common/FieldDescriptor.hpp"
-#include "criteria/CompositeCriteria.hpp"
 #include "criteria/IsbnCriteria.hpp"
 #include "criteria/PriceRangeCriteria.hpp"
 #include "criteria/TitleCriteria.hpp"
 #include "factories/BookRegistry.hpp"
+#include "factories/CriteriaComposerRegistry.hpp"
+#include "factories/CriteriaComposers.hpp"
 #include "factories/CriteriaRegistry.hpp"
 #include "models/Author.hpp"
 #include "models/Book.hpp"
@@ -34,7 +35,11 @@
 #include "services/BookQueryService.hpp"
 #include "services/OrderCommandService.hpp"
 #include "services/OrderQueryService.hpp"
+#include "ui/AuthorsMenu.hpp"
+#include "ui/BooksMenu.hpp"
 #include "ui/ConsoleBookPrinter.hpp"
+#include "ui/CriteriaPrompter.hpp"
+#include "ui/OrdersMenu.hpp"
 
 namespace bookstore::ui {
 namespace {
@@ -61,12 +66,14 @@ private:
 };
 
 class AudioBook : public models::Book {
+public:
+    static constexpr std::string_view kTypeName = "audio";
+    inline static const std::string kDurationMinKey = "durationMin";
+
 private:
     const int durationMin_;
 
 public:
-    static constexpr std::string_view kTypeName = "audio";
-
     AudioBook(int id, std::string isbn, std::string title, int authorId, double price, int durationMin)
         : Book(id, std::move(isbn), std::move(title), authorId, price), durationMin_(durationMin) {
         if (durationMin_ <= 0) {
@@ -76,7 +83,7 @@ public:
 
     common::Attributes attributes() const override {
         common::Attributes result = Book::attributes();
-        result.set("durationMin", durationMin_);
+        result.set(kDurationMinKey, durationMin_);
         return result;
     }
 
@@ -98,8 +105,8 @@ public:
         lastAddedAttributes = attributes;
     }
 
-    bool updateBook(int id, const std::string&, const common::Attributes&) override {
-        updatedId = id;
+    bool updateBook(const std::string&, const common::Attributes& attributes) override {
+        updatedId = attributes.getInt(models::Book::kIdKey);
         return true;
     }
 
@@ -233,10 +240,6 @@ public:
     std::vector<models::Order> getAllOrders() const override {
         return orders;
     }
-
-    std::vector<models::Order> getOrdersByBookId(int) const override {
-        return {};
-    }
 };
 
 struct MenuFakes {
@@ -248,43 +251,47 @@ struct MenuFakes {
     FakeOrderQueryService orderQueries;
     factories::BookRegistry bookFactory;
     factories::CriteriaRegistry criteriaFactory;
+    factories::CriteriaComposerRegistry composers;
     ConsoleBookPrinter printer;
 
     MenuFakes() {
         bookFactory.registerBookType(std::string(AudioBook::kTypeName),
             [](const common::Attributes& attributes) {
-                return std::make_unique<AudioBook>(attributes.getInt("id"),
-                    attributes.getString("isbn"),
-                    attributes.getString("title"),
-                    attributes.getInt("authorId"),
-                    attributes.getDouble("price"),
-                    attributes.getInt("durationMin"));
+                return std::make_unique<AudioBook>(attributes.getInt(models::Book::kIdKey),
+                    attributes.getString(models::Book::kIsbnKey),
+                    attributes.getString(models::Book::kTitleKey),
+                    attributes.getInt(models::Book::kAuthorIdKey),
+                    attributes.getDouble(models::Book::kPriceKey),
+                    attributes.getInt(AudioBook::kDurationMinKey));
             },
-            {{"durationMin", "Duration (min): ", common::FieldKind::Int}});
-        criteriaFactory.registerCriteria("title",
+            {{AudioBook::kDurationMinKey, "Duration (min): ", common::FieldKind::Int}});
+        criteriaFactory.registerCriteria(std::string(criteria::TitleCriteria::kKey),
             [](const common::Attributes& params) {
-                return std::make_unique<criteria::TitleCriteria>(params.getString("title"));
+                return std::make_unique<criteria::TitleCriteria>(
+                    params.getString(criteria::TitleCriteria::kTitleParamKey));
             },
-            {{"title", "Title: ", common::FieldKind::String}});
-        criteriaFactory.registerCriteria("priceRange",
+            {{criteria::TitleCriteria::kTitleParamKey, "Title: ", common::FieldKind::String}});
+        criteriaFactory.registerCriteria(std::string(criteria::PriceRangeCriteria::kKey),
             [](const common::Attributes& params) {
                 return std::make_unique<criteria::PriceRangeCriteria>(
-                    params.getDouble("minPrice"), params.getDouble("maxPrice"));
+                    params.getDouble(criteria::PriceRangeCriteria::kMinPriceParamKey),
+                    params.getDouble(criteria::PriceRangeCriteria::kMaxPriceParamKey));
             },
-            {{"minPrice", "Min: ", common::FieldKind::Double}, {"maxPrice", "Max: ", common::FieldKind::Double}});
+            {{criteria::PriceRangeCriteria::kMinPriceParamKey, "Min: ", common::FieldKind::Double},
+                {criteria::PriceRangeCriteria::kMaxPriceParamKey, "Max: ", common::FieldKind::Double}});
+        composers.registerComposer("and", std::make_unique<factories::AndCriteriaComposer>());
+        composers.registerComposer("not", std::make_unique<factories::NotCriteriaComposer>());
+        composers.registerComposer("xor", std::make_unique<factories::XorCriteriaComposer>());
     }
 
     std::string run(const std::string& input) {
+        CriteriaPrompter prompter(criteriaFactory, composers);
+        BooksMenu booksMenu(bookCommands, bookQueries, bookFactory, printer, prompter);
+        AuthorsMenu authorsMenu(authorCommands, authorQueries);
+        OrdersMenu ordersMenu(orderCommands, orderQueries);
+        ConsoleMenu menu(booksMenu, authorsMenu, ordersMenu);
+
         ScopedStreamRedirect redirect(input);
-        ConsoleMenu menu(bookCommands,
-            bookQueries,
-            authorCommands,
-            authorQueries,
-            orderCommands,
-            orderQueries,
-            bookFactory,
-            criteriaFactory,
-            printer);
         menu.run();
         return redirect.output();
     }
@@ -298,8 +305,8 @@ TEST(ConsoleMenuUnitTest, AddsNewBookTypeDrivenOnlyByFactoryDescriptors) {
     EXPECT_NE(output.find("Available book types: audio"), std::string::npos);
     EXPECT_NE(output.find("Duration (min): "), std::string::npos);
     EXPECT_EQ(fakes.bookCommands.lastAddedType, "audio");
-    EXPECT_EQ(fakes.bookCommands.lastAddedAttributes.getInt("durationMin"), 600);
-    EXPECT_EQ(fakes.bookCommands.lastAddedAttributes.getString("title"), "Dune");
+    EXPECT_EQ(fakes.bookCommands.lastAddedAttributes.getInt(AudioBook::kDurationMinKey), 600);
+    EXPECT_EQ(fakes.bookCommands.lastAddedAttributes.getString(models::Book::kTitleKey), "Dune");
 }
 
 TEST(ConsoleMenuUnitTest, DelegatesUpdateCountRemoveAndCompositeSearchToServiceInterfaces) {
@@ -312,9 +319,9 @@ TEST(ConsoleMenuUnitTest, DelegatesUpdateCountRemoveAndCompositeSearchToServiceI
     fakes.bookCommands.removedByCriteria = 3;
 
     const std::string input =
-        "1\n4\n1\naudio\n1\nISBN-1\nClean Code\n1\n500\naudio\n300\n"
-        "7\nand\n2\nsingle\ntitle\nClean\nsingle\npriceRange\n400\n600\n"
-        "8\nsingle\ntitle\nClean\n"
+        "1\n4\naudio\n1\nISBN-1\nClean Code\n1\n500\n300\n"
+        "7\nand\n2\ntitle\nClean\npriceRange\n400\n600\n"
+        "8\ntitle\nClean\n"
         "0\n0\n";
 
     const std::string output = fakes.run(input);
@@ -323,6 +330,26 @@ TEST(ConsoleMenuUnitTest, DelegatesUpdateCountRemoveAndCompositeSearchToServiceI
     EXPECT_EQ(fakes.bookCommands.removedByCriteria, 3U);
     EXPECT_NE(output.find("Matching books: 1\n"), std::string::npos);
     EXPECT_NE(output.find("Removed books: 3\n"), std::string::npos);
+}
+
+TEST(ConsoleMenuUnitTest, SupportsXorModeFromComposerRegistryWithoutMenuChanges) {
+    MenuFakes fakes;
+    models::BookInfo book;
+    book.id = 1;
+    book.title = "Clean Code";
+    book.price = 500.0;
+    fakes.bookQueries.books.push_back(book);
+
+    const std::string input =
+        "1\n7\nxor\n2\ntitle\nClean\npriceRange\n100\n200\n"
+        "7\nxor\n2\ntitle\nClean\npriceRange\n400\n600\n"
+        "0\n0\n";
+
+    const std::string output = fakes.run(input);
+
+    EXPECT_NE(output.find("modes: and not xor"), std::string::npos);
+    EXPECT_NE(output.find("Matching books: 1\n"), std::string::npos);
+    EXPECT_NE(output.find("Matching books: 0\n"), std::string::npos);
 }
 
 TEST(ConsoleMenuUnitTest, DelegatesAuthorAndOrderOperationsToInterfaces) {
@@ -356,6 +383,7 @@ struct IntegratedMenuEnv {
     repositories::OrderRepository orderRepository;
     factories::BookRegistry bookRegistry;
     factories::CriteriaRegistry criteriaRegistry;
+    factories::CriteriaComposerRegistry composers;
     services::BookCommandService bookCommands{bookRepository, bookRegistry, authorRepository, orderRepository};
     services::BookQueryService bookQueries{bookRepository, authorRepository};
     services::AuthorCommandService authorCommands{authorRepository, bookRepository};
@@ -370,38 +398,44 @@ struct IntegratedMenuEnv {
             [](const common::Attributes& attributes) {
                 return std::make_unique<models::PaperBook>(models::PaperBook::fromAttributes(attributes));
             },
-            {{"pageCount", "Page count: ", FieldKind::Int}, {"coverType", "Cover type: ", FieldKind::String}});
+            {{models::PaperBook::kPageCountKey, "Page count: ", FieldKind::Int},
+                {models::PaperBook::kCoverTypeKey, "Cover type: ", FieldKind::String}});
         bookRegistry.registerBookType(std::string(models::ElectronicBook::kTypeName),
             [](const common::Attributes& attributes) {
                 return std::make_unique<models::ElectronicBook>(models::ElectronicBook::fromAttributes(attributes));
             },
-            {{"fileFormat", "File format: ", FieldKind::String}, {"fileSizeMb", "File size: ", FieldKind::Double}});
+            {{models::ElectronicBook::kFileFormatKey, "File format: ", FieldKind::String},
+                {models::ElectronicBook::kFileSizeMbKey, "File size: ", FieldKind::Double}});
         criteriaRegistry.registerCriteria(std::string(criteria::TitleCriteria::kKey),
             [](const common::Attributes& params) {
-                return std::make_unique<criteria::TitleCriteria>(params.getString("title"));
+                return std::make_unique<criteria::TitleCriteria>(
+                    params.getString(criteria::TitleCriteria::kTitleParamKey));
             },
-            {{"title", "Title substring: ", FieldKind::String}});
+            {{criteria::TitleCriteria::kTitleParamKey, "Title substring: ", FieldKind::String}});
         criteriaRegistry.registerCriteria(std::string(criteria::PriceRangeCriteria::kKey),
             [](const common::Attributes& params) {
                 return std::make_unique<criteria::PriceRangeCriteria>(
-                    params.getDouble("minPrice"), params.getDouble("maxPrice"));
+                    params.getDouble(criteria::PriceRangeCriteria::kMinPriceParamKey),
+                    params.getDouble(criteria::PriceRangeCriteria::kMaxPriceParamKey));
             },
-            {{"minPrice", "Min price: ", FieldKind::Double}, {"maxPrice", "Max price: ", FieldKind::Double}});
+            {{criteria::PriceRangeCriteria::kMinPriceParamKey, "Min price: ", FieldKind::Double},
+                {criteria::PriceRangeCriteria::kMaxPriceParamKey, "Max price: ", FieldKind::Double}});
+        composers.registerComposer("and", std::make_unique<factories::AndCriteriaComposer>());
+        composers.registerComposer("or", std::make_unique<factories::OrCriteriaComposer>());
+        composers.registerComposer("not", std::make_unique<factories::NotCriteriaComposer>());
+        composers.registerComposer("xor", std::make_unique<factories::XorCriteriaComposer>());
         bookQueries.registerMetric("price", std::make_unique<services::PriceMetric>());
         bookQueries.registerMetric("pages", std::make_unique<services::PageCountMetric>());
     }
 
     std::string run(const std::string& input) {
+        CriteriaPrompter prompter(criteriaRegistry, composers);
+        BooksMenu booksMenu(bookCommands, bookQueries, bookRegistry, bookPrinter, prompter);
+        AuthorsMenu authorsMenu(authorCommands, authorQueries);
+        OrdersMenu ordersMenu(orderCommands, orderQueries);
+        ConsoleMenu menu(booksMenu, authorsMenu, ordersMenu);
+
         ScopedStreamRedirect redirect(input);
-        ConsoleMenu menu(bookCommands,
-            bookQueries,
-            authorCommands,
-            authorQueries,
-            orderCommands,
-            orderQueries,
-            bookRegistry,
-            criteriaRegistry,
-            bookPrinter);
         menu.run();
         return redirect.output();
     }
@@ -413,12 +447,12 @@ TEST(ConsoleMenuIntegrationTest, CoversFullLifecycleAcrossAllThreeTables) {
         "2\n3\n1\nJ.R.R.\nTolkien\nUK\n1\n0\n"
         "1\n3\npaper\n1\nISBN-1\nThe Hobbit\n1\n500\n300\nHardcover\n"
         "3\npaper\n3\nISBN-3\nOrdered\n1\n400\n200\nSoft\n"
-        "4\n3\npaper\n3\nISBN-3\nOrdered\n1\n450\n250\nSoft\n"
+        "4\npaper\n3\nISBN-3\nOrdered\n1\n450\n250\nSoft\n"
         "0\n"
         "3\n3\n1\n3\n2\n0\n"
         "1\n5\n3\n0\n"
         "3\n5\n1\n3\n2\n3\n1\n0\n"
-        "1\n8\nsingle\ntitle\nHobbit\n9\n0\n"
+        "1\n8\ntitle\nHobbit\n9\n0\n"
         "2\n5\n1\n0\n"
         "0\n";
 

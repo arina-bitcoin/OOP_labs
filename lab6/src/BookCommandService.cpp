@@ -14,6 +14,7 @@ BookCommandService::BookCommandService(repositories::IBookRepository& bookReposi
     : bookRepository_(bookRepository),
       bookFactory_(bookFactory),
       authorRepository_(authorRepository),
+      enricher_(authorRepository),
       orderRepository_(orderRepository) {}
 
 void BookCommandService::ensureAuthorExists(int authorId) const {
@@ -23,13 +24,13 @@ void BookCommandService::ensureAuthorExists(int authorId) const {
 }
 
 void BookCommandService::addBook(const std::string& type, const common::Attributes& attributes) {
-    ensureAuthorExists(attributes.getInt("authorId"));
+    ensureAuthorExists(attributes.getInt(models::Book::kAuthorIdKey));
     auto book = bookFactory_.create(type, attributes);
     bookRepository_.add(std::move(book));
 }
 
-bool BookCommandService::updateBook(int id, const std::string& type, const common::Attributes& attributes) {
-    const auto existing = bookRepository_.findById(id);
+bool BookCommandService::updateBook(const std::string& type, const common::Attributes& attributes) {
+    const auto existing = bookRepository_.findById(attributes.getInt(models::Book::kIdKey));
 
     if (!existing.has_value()) {
         return false;
@@ -39,7 +40,7 @@ bool BookCommandService::updateBook(int id, const std::string& type, const commo
         throw std::invalid_argument("Book type cannot be changed on update");
     }
 
-    ensureAuthorExists(attributes.getInt("authorId"));
+    ensureAuthorExists(attributes.getInt(models::Book::kAuthorIdKey));
     auto book = bookFactory_.create(type, attributes);
     return bookRepository_.update(std::move(book));
 }
@@ -53,10 +54,11 @@ bool BookCommandService::removeBook(int id) {
 }
 
 std::size_t BookCommandService::removeBooksByCriteria(const criteria::IBookCriteria& criterion) {
-    const auto books = bookRepository_.findAll();
+    auto books = bookRepository_.findAll();
 
     std::vector<int> idsToRemove;
-    for (const auto& book : books) {
+    for (auto& raw : books) {
+        const auto book = enricher_.enrich(std::move(raw));
         if (criterion.matches(book)) {
             if (!orderRepository_.findByBookId(book.id).empty()) {
                 throw std::domain_error("Cannot remove book with existing orders");

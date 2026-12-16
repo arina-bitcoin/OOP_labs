@@ -14,11 +14,23 @@ TEST(AttributesTest, StoresAndParsesTypedValues) {
     attributes.set("pageCount", 300);
     attributes.set("price", 499.99);
 
-    EXPECT_TRUE(attributes.contains("title"));
     EXPECT_EQ(attributes.getString("title"), "The Hobbit");
     EXPECT_EQ(attributes.getInt("pageCount"), 300);
     EXPECT_DOUBLE_EQ(attributes.getDouble("price"), 499.99);
     EXPECT_EQ(attributes.entries().size(), 3U);
+}
+
+TEST(AttributesTest, RoundTripsDoublesWithoutLosingPrecisionOrAddingNoise) {
+    Attributes attributes;
+    attributes.set("precise", 0.1234567891);
+    attributes.set("simple", 0.1);
+    attributes.set("whole", 2.0);
+    attributes.set("tiny", 0.0000004);
+
+    EXPECT_DOUBLE_EQ(attributes.getDouble("precise"), 0.1234567891);
+    EXPECT_EQ(attributes.getString("simple"), "0.1");
+    EXPECT_EQ(attributes.getString("whole"), "2");
+    EXPECT_DOUBLE_EQ(attributes.getDouble("tiny"), 0.0000004);
 }
 
 TEST(AttributesTest_Throw, RejectsMissingKeys) {

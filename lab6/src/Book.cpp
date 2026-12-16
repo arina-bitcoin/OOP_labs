@@ -51,12 +51,12 @@ double Book::getPrice() const noexcept {
 
 common::Attributes Book::attributes() const {
     common::Attributes result;
-    result.set("id", id_);
-    result.set("isbn", isbn_);
-    result.set("title", title_);
-    result.set("authorId", authorId_);
-    result.set("price", price_);
-    result.set("bookType", getBookType());
+    result.set(kIdKey, id_);
+    result.set(kIsbnKey, isbn_);
+    result.set(kTitleKey, title_);
+    result.set(kAuthorIdKey, authorId_);
+    result.set(kPriceKey, price_);
+    result.set(kBookTypeKey, getBookType());
     return result;
 }
 

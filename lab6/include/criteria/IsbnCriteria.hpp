@@ -10,6 +10,7 @@ namespace bookstore::criteria {
 class IsbnCriteria : public IBookCriteria {
 public:
     static constexpr std::string_view kKey = "isbn";
+    inline static const std::string kIsbnParamKey = "isbn";
 
 private:
     const std::string isbn_;

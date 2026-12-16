@@ -62,7 +62,6 @@ TEST(OrderCommandServiceTest, CreatesOrderWithBookPriceAndUpdatesQuantity) {
 
     EXPECT_TRUE(env.orderCommands.updateOrderQuantity(1, 4));
     EXPECT_DOUBLE_EQ(env.orderQueries.getOrderById(1)->getTotalPrice(), 1000.0);
-    EXPECT_EQ(env.orderQueries.getOrdersByBookId(10).size(), 1U);
 
     EXPECT_TRUE(env.orderCommands.removeOrder(1));
     EXPECT_FALSE(env.orderQueries.getOrderById(1).has_value());

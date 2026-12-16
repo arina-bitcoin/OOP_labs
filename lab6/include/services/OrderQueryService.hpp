@@ -18,7 +18,6 @@ public:
 
     std::optional<models::Order> getOrderById(int id) const override;
     std::vector<models::Order> getAllOrders() const override;
-    std::vector<models::Order> getOrdersByBookId(int bookId) const override;
 };
 
 }

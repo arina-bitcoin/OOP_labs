@@ -27,6 +27,16 @@ public:
     bool matches(const models::BookInfo& book) const override;
 };
 
+class XorCriteria : public IBookCriteria {
+private:
+    const std::vector<std::unique_ptr<IBookCriteria>> children_;
+
+public:
+    explicit XorCriteria(std::vector<std::unique_ptr<IBookCriteria>> children);
+
+    bool matches(const models::BookInfo& book) const override;
+};
+
 class NotCriteria : public IBookCriteria {
 private:
     const std::unique_ptr<IBookCriteria> child_;
