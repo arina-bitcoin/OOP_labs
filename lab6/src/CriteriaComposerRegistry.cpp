@@ -17,10 +17,6 @@ void CriteriaComposerRegistry::registerComposer(std::string mode, std::unique_pt
     }
 }
 
-bool CriteriaComposerRegistry::hasComposer(const std::string& mode) const {
-    return composers_.contains(mode);
-}
-
 std::vector<std::string> CriteriaComposerRegistry::registeredModes() const {
     std::vector<std::string> result;
     result.reserve(composers_.size());

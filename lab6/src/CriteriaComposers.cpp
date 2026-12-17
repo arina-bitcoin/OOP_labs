@@ -1,6 +1,5 @@
 #include "factories/CriteriaComposers.hpp"
 
-#include <limits>
 #include <memory>
 #include <stdexcept>
 #include <utility>
@@ -11,7 +10,7 @@
 namespace bookstore::factories {
 namespace {
 
-constexpr std::size_t kUnlimitedChildren = std::numeric_limits<std::size_t>::max();
+constexpr std::size_t kMaxChildren = 64;
 
 }
 
@@ -37,7 +36,7 @@ std::size_t AndCriteriaComposer::minChildren() const {
 }
 
 std::size_t AndCriteriaComposer::maxChildren() const {
-    return kUnlimitedChildren;
+    return kMaxChildren;
 }
 
 std::unique_ptr<criteria::IBookCriteria> AndCriteriaComposer::compose(
@@ -50,7 +49,7 @@ std::size_t OrCriteriaComposer::minChildren() const {
 }
 
 std::size_t OrCriteriaComposer::maxChildren() const {
-    return kUnlimitedChildren;
+    return kMaxChildren;
 }
 
 std::unique_ptr<criteria::IBookCriteria> OrCriteriaComposer::compose(
@@ -58,17 +57,17 @@ std::unique_ptr<criteria::IBookCriteria> OrCriteriaComposer::compose(
     return std::make_unique<criteria::OrCriteria>(std::move(children));
 }
 
-std::size_t XorCriteriaComposer::minChildren() const {
+std::size_t OneOfCriteriaComposer::minChildren() const {
     return 2;
 }
 
-std::size_t XorCriteriaComposer::maxChildren() const {
-    return kUnlimitedChildren;
+std::size_t OneOfCriteriaComposer::maxChildren() const {
+    return kMaxChildren;
 }
 
-std::unique_ptr<criteria::IBookCriteria> XorCriteriaComposer::compose(
+std::unique_ptr<criteria::IBookCriteria> OneOfCriteriaComposer::compose(
     std::vector<std::unique_ptr<criteria::IBookCriteria>> children) const {
-    return std::make_unique<criteria::XorCriteria>(std::move(children));
+    return std::make_unique<criteria::OneOfCriteria>(std::move(children));
 }
 
 }

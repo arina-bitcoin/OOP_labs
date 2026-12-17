@@ -26,6 +26,16 @@ void BookQueryService::registerMetric(std::string key, std::unique_ptr<IBookMetr
     }
 }
 
+const IBookMetric& BookQueryService::metricFor(const std::string& metricKey) const {
+    const auto it = metrics_.find(metricKey);
+
+    if (it == metrics_.end()) {
+        throw std::invalid_argument("Unknown metric: " + metricKey);
+    }
+
+    return *it->second;
+}
+
 std::optional<models::BookInfo> BookQueryService::getBookById(int id) const {
     const auto book = bookRepository_.findById(id);
 
@@ -64,23 +74,37 @@ std::size_t BookQueryService::countBooks(const criteria::IBookCriteria& criterio
         books.begin(), books.end(), [&criterion](const models::BookInfo& book) { return criterion.matches(book); }));
 }
 
-double BookQueryService::calculateTotalPrice() const {
+double BookQueryService::calculateTotal(const std::string& metricKey) const {
+    const IBookMetric& metric = metricFor(metricKey);
     const auto books = bookRepository_.findAll();
 
-    return std::accumulate(
-        books.begin(), books.end(), 0.0, [](double total, const models::BookInfo& book) { return total + book.price; });
+    return std::accumulate(books.begin(), books.end(), 0.0, [&metric](double total, const models::BookInfo& book) {
+        const auto value = metric.valueOf(book);
+        return value.has_value() ? total + *value : total;
+    });
 }
 
-double BookQueryService::calculateAveragePrice() const {
+double BookQueryService::calculateAverage(const std::string& metricKey) const {
+    const IBookMetric& metric = metricFor(metricKey);
     const auto books = bookRepository_.findAll();
 
-    if (books.empty()) {
+    const auto [total, valuedCount] = std::accumulate(books.begin(),
+        books.end(),
+        std::pair<double, std::size_t>{0.0, 0U},
+        [&metric](std::pair<double, std::size_t> acc, const models::BookInfo& book) {
+            const auto value = metric.valueOf(book);
+            if (value.has_value()) {
+                acc.first += *value;
+                ++acc.second;
+            }
+            return acc;
+        });
+
+    if (valuedCount == 0) {
         return 0.0;
     }
 
-    const double total = std::accumulate(
-        books.begin(), books.end(), 0.0, [](double sum, const models::BookInfo& book) { return sum + book.price; });
-    return total / static_cast<double>(books.size());
+    return total / static_cast<double>(valuedCount);
 }
 
 std::vector<std::string> BookQueryService::metricKeys() const {
@@ -95,19 +119,11 @@ std::vector<std::string> BookQueryService::metricKeys() const {
 }
 
 std::vector<models::BookInfo> BookQueryService::getTopN(const std::string& metricKey, std::size_t count) const {
-    const auto it = metrics_.find(metricKey);
-
-    if (it == metrics_.end()) {
-        throw std::invalid_argument("Unknown metric: " + metricKey);
-    }
-
-    const IBookMetric& metric = *it->second;
+    const IBookMetric& metric = metricFor(metricKey);
     auto books = getAllBooks();
 
     std::vector<models::BookInfo> valued;
     std::vector<double> values;
-    valued.reserve(books.size());
-    values.reserve(books.size());
 
     for (auto& book : books) {
         const auto value = metric.valueOf(book);

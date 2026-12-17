@@ -84,14 +84,18 @@ TEST(BookQueryServiceTest, CountsWithTheSameEnrichedViewAsSearch) {
     EXPECT_EQ(env.service.countBooks(criterion), 1U);
 }
 
-TEST(BookQueryServiceTest, CalculatesTotalAndAveragePrice) {
+TEST(BookQueryServiceTest, CalculatesTotalAndAveragePerMetric) {
     BookQueryServiceEnv env;
     env.addPaper(1, 1, "First", 100.0, 100);
-    env.addPaper(2, 2, "Second", 200.0, 100);
-    env.addPaper(3, 1, "Third", 450.0, 100);
+    env.addPaper(2, 2, "Second", 200.0, 300);
+    env.addElectronic(3, 1, "Third", 450.0, 10.0);
 
-    EXPECT_DOUBLE_EQ(env.service.calculateTotalPrice(), 750.0);
-    EXPECT_DOUBLE_EQ(env.service.calculateAveragePrice(), 250.0);
+    EXPECT_DOUBLE_EQ(env.service.calculateTotal("price"), 750.0);
+    EXPECT_DOUBLE_EQ(env.service.calculateAverage("price"), 250.0);
+    EXPECT_DOUBLE_EQ(env.service.calculateTotal("pages"), 400.0);
+    EXPECT_DOUBLE_EQ(env.service.calculateAverage("pages"), 200.0);
+    EXPECT_DOUBLE_EQ(env.service.calculateTotal("fileSize"), 10.0);
+    EXPECT_DOUBLE_EQ(env.service.calculateAverage("fileSize"), 10.0);
 }
 
 TEST(BookQueryServiceTest, SupportsDifferentTopNMetrics) {
@@ -144,14 +148,16 @@ TEST(BookQueryServiceTest_Fail, ReturnsEmptyResultsAndZeroStatsWhenRepositoryIsE
     EXPECT_EQ(env.service.countBooks(criteria::TitleCriteria("Anything")), 0U);
     EXPECT_TRUE(env.service.getAllBooks().empty());
     EXPECT_FALSE(env.service.getBookById(1).has_value());
-    EXPECT_DOUBLE_EQ(env.service.calculateTotalPrice(), 0.0);
-    EXPECT_DOUBLE_EQ(env.service.calculateAveragePrice(), 0.0);
+    EXPECT_DOUBLE_EQ(env.service.calculateTotal("price"), 0.0);
+    EXPECT_DOUBLE_EQ(env.service.calculateAverage("price"), 0.0);
     EXPECT_TRUE(env.service.getTopN("price", 5).empty());
 }
 
 TEST(BookQueryServiceTest_Throw, RejectsUnknownOrDuplicateMetric) {
     BookQueryServiceEnv env;
 
+    EXPECT_THROW(env.service.calculateTotal("unknown"), std::invalid_argument);
+    EXPECT_THROW(env.service.calculateAverage("unknown"), std::invalid_argument);
     EXPECT_THROW(env.service.getTopN("unknown", 3), std::invalid_argument);
     EXPECT_THROW(env.service.registerMetric("price", std::make_unique<PriceMetric>()), std::invalid_argument);
 }

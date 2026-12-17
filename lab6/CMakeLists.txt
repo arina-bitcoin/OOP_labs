@@ -39,6 +39,7 @@ add_library(lab6_core
     src/ConsoleMenu.cpp
     src/CriteriaComposerRegistry.cpp
     src/CriteriaComposers.cpp
+    src/CriteriaConfiguration.cpp
     src/CriteriaPrompter.cpp
     src/CriteriaRegistry.cpp
     src/ElectronicBook.cpp

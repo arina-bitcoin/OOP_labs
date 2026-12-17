@@ -3,7 +3,6 @@
 #include "factories/ICriteriaComposer.hpp"
 
 #include <cstddef>
-#include <limits>
 #include <memory>
 #include <vector>
 
@@ -33,7 +32,7 @@ public:
         std::vector<std::unique_ptr<criteria::IBookCriteria>> children) const override;
 };
 
-class XorCriteriaComposer : public ICriteriaComposer {
+class OneOfCriteriaComposer : public ICriteriaComposer {
 public:
     std::size_t minChildren() const override;
     std::size_t maxChildren() const override;

@@ -36,18 +36,15 @@ std::unique_ptr<criteria::IBookCriteria> CriteriaPrompter::prompt() const {
 
     if (composer.maxChildren() > 1) {
         const int requested = input_.readInt("Number of criteria: ");
-        if (requested <= 0) {
-            throw std::invalid_argument("Number of criteria must be positive");
-        }
-        count = static_cast<std::size_t>(requested);
+        count = requested > 0 ? static_cast<std::size_t>(requested) : 0;
     }
 
     if (count < composer.minChildren() || count > composer.maxChildren()) {
-        throw std::invalid_argument("Invalid number of criteria for mode: " + choice);
+        throw std::invalid_argument("Mode '" + choice + "' accepts from " + std::to_string(composer.minChildren()) +
+                                    " to " + std::to_string(composer.maxChildren()) + " criteria");
     }
 
     std::vector<std::unique_ptr<criteria::IBookCriteria>> children;
-    children.reserve(count);
 
     for (std::size_t i = 0; i < count; ++i) {
         children.push_back(prompt());

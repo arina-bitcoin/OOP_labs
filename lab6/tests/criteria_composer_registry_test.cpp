@@ -7,20 +7,36 @@
 
 #include <gtest/gtest.h>
 
+#include "common/Attributes.hpp"
 #include "criteria/IsbnCriteria.hpp"
 #include "criteria/PriceRangeCriteria.hpp"
 #include "criteria/TitleCriteria.hpp"
 #include "factories/CriteriaComposers.hpp"
+#include "factories/CriteriaConfiguration.hpp"
+#include "factories/CriteriaRegistry.hpp"
 #include "models/BookInfo.hpp"
 
 namespace bookstore::factories {
 namespace {
 
+class UnsortedComposerCatalog : public ICriteriaComposerCatalog {
+public:
+    std::vector<std::string> registeredModes() const override {
+        return {"oneOf", "and", "not"};
+    }
+
+    const ICriteriaComposer& composerFor(const std::string& mode) const override {
+        static const AndCriteriaComposer composer;
+        (void)mode;
+        return composer;
+    }
+};
+
 TEST(CriteriaComposerRegistryTest, RegistersAndComposesModes) {
     CriteriaComposerRegistry registry;
     registry.registerComposer("and", std::make_unique<AndCriteriaComposer>());
     registry.registerComposer("not", std::make_unique<NotCriteriaComposer>());
-    registry.registerComposer("xor", std::make_unique<XorCriteriaComposer>());
+    registry.registerComposer("oneOf", std::make_unique<OneOfCriteriaComposer>());
 
     models::BookInfo book;
     book.isbn = "ISBN-1";
@@ -31,12 +47,25 @@ TEST(CriteriaComposerRegistryTest, RegistersAndComposesModes) {
     children.push_back(std::make_unique<criteria::IsbnCriteria>("ISBN-1"));
     children.push_back(std::make_unique<criteria::PriceRangeCriteria>(400.0, 600.0));
 
-    EXPECT_TRUE(registry.hasComposer("and"));
-    EXPECT_FALSE(registry.hasComposer("unknown"));
     EXPECT_EQ(registry.composerFor("not").minChildren(), 1U);
     EXPECT_EQ(registry.composerFor("not").maxChildren(), 1U);
-    EXPECT_EQ(registry.registeredModes(), std::vector<std::string>({"and", "not", "xor"}));
+    EXPECT_EQ(registry.composerFor("and").maxChildren(), 64U);
+    EXPECT_EQ(registry.composerFor("oneOf").minChildren(), 2U);
+    EXPECT_EQ(registry.registeredModes(), std::vector<std::string>({"and", "not", "oneOf"}));
     EXPECT_TRUE(registry.composerFor("and").compose(std::move(children))->matches(book));
+}
+
+TEST(CriteriaComposerRegistryTest, ValidatesConfigurationWithoutRequiringSortedModes) {
+    CriteriaRegistry criteria;
+    criteria.registerCriteria(
+        "isbn", [](const common::Attributes&) { return std::make_unique<criteria::IsbnCriteria>("ISBN-1"); }, {});
+    const UnsortedComposerCatalog composers;
+
+    EXPECT_NO_THROW(validateCriteriaConfiguration(criteria, composers));
+
+    criteria.registerCriteria(
+        "and", [](const common::Attributes&) { return std::make_unique<criteria::TitleCriteria>("A"); }, {});
+    EXPECT_THROW(validateCriteriaConfiguration(criteria, composers), std::invalid_argument);
 }
 
 TEST(CriteriaComposerRegistryTest_Throw, RejectsInvalidRegistrationAndArity) {

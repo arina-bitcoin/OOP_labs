@@ -8,6 +8,7 @@
 #include "ui/CriteriaPrompter.hpp"
 #include "ui/IBookPrinter.hpp"
 
+#include <string>
 #include <vector>
 
 namespace bookstore::ui {
@@ -23,6 +24,7 @@ private:
 
     void printBooks(const std::vector<models::BookInfo>& books) const;
     std::string readBookType() const;
+    std::string readMetricKey() const;
 
     void showBookById() const;
     void addBook();

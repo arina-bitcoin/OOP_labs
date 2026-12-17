@@ -151,11 +151,11 @@ public:
         return findBooks(criterion).size();
     }
 
-    double calculateTotalPrice() const override {
+    double calculateTotal(const std::string&) const override {
         return 0.0;
     }
 
-    double calculateAveragePrice() const override {
+    double calculateAverage(const std::string&) const override {
         return 0.0;
     }
 
@@ -281,7 +281,7 @@ struct MenuFakes {
                 {criteria::PriceRangeCriteria::kMaxPriceParamKey, "Max: ", common::FieldKind::Double}});
         composers.registerComposer("and", std::make_unique<factories::AndCriteriaComposer>());
         composers.registerComposer("not", std::make_unique<factories::NotCriteriaComposer>());
-        composers.registerComposer("xor", std::make_unique<factories::XorCriteriaComposer>());
+        composers.registerComposer("oneOf", std::make_unique<factories::OneOfCriteriaComposer>());
     }
 
     std::string run(const std::string& input) {
@@ -332,7 +332,7 @@ TEST(ConsoleMenuUnitTest, DelegatesUpdateCountRemoveAndCompositeSearchToServiceI
     EXPECT_NE(output.find("Removed books: 3\n"), std::string::npos);
 }
 
-TEST(ConsoleMenuUnitTest, SupportsXorModeFromComposerRegistryWithoutMenuChanges) {
+TEST(ConsoleMenuUnitTest, SupportsOneOfModeFromComposerRegistryWithoutMenuChanges) {
     MenuFakes fakes;
     models::BookInfo book;
     book.id = 1;
@@ -341,15 +341,23 @@ TEST(ConsoleMenuUnitTest, SupportsXorModeFromComposerRegistryWithoutMenuChanges)
     fakes.bookQueries.books.push_back(book);
 
     const std::string input =
-        "1\n7\nxor\n2\ntitle\nClean\npriceRange\n100\n200\n"
-        "7\nxor\n2\ntitle\nClean\npriceRange\n400\n600\n"
+        "1\n7\noneOf\n2\ntitle\nClean\npriceRange\n100\n200\n"
+        "7\noneOf\n2\ntitle\nClean\npriceRange\n400\n600\n"
         "0\n0\n";
 
     const std::string output = fakes.run(input);
 
-    EXPECT_NE(output.find("modes: and not xor"), std::string::npos);
+    EXPECT_NE(output.find("modes: and not oneOf"), std::string::npos);
     EXPECT_NE(output.find("Matching books: 1\n"), std::string::npos);
     EXPECT_NE(output.find("Matching books: 0\n"), std::string::npos);
+}
+
+TEST(ConsoleMenuUnitTest, RejectsHugeCriteriaCountWithoutAllocating) {
+    MenuFakes fakes;
+
+    const std::string output = fakes.run("1\n7\nand\n2000000000\n0\n0\n");
+
+    EXPECT_NE(output.find("Error: Mode 'and' accepts from 1 to 64 criteria\n"), std::string::npos);
 }
 
 TEST(ConsoleMenuUnitTest, DelegatesAuthorAndOrderOperationsToInterfaces) {
@@ -423,7 +431,7 @@ struct IntegratedMenuEnv {
         composers.registerComposer("and", std::make_unique<factories::AndCriteriaComposer>());
         composers.registerComposer("or", std::make_unique<factories::OrCriteriaComposer>());
         composers.registerComposer("not", std::make_unique<factories::NotCriteriaComposer>());
-        composers.registerComposer("xor", std::make_unique<factories::XorCriteriaComposer>());
+        composers.registerComposer("oneOf", std::make_unique<factories::OneOfCriteriaComposer>());
         bookQueries.registerMetric("price", std::make_unique<services::PriceMetric>());
         bookQueries.registerMetric("pages", std::make_unique<services::PageCountMetric>());
     }
@@ -452,7 +460,7 @@ TEST(ConsoleMenuIntegrationTest, CoversFullLifecycleAcrossAllThreeTables) {
         "3\n3\n1\n3\n2\n0\n"
         "1\n5\n3\n0\n"
         "3\n5\n1\n3\n2\n3\n1\n0\n"
-        "1\n8\ntitle\nHobbit\n9\n0\n"
+        "1\n8\ntitle\nHobbit\n9\nprice\n0\n"
         "2\n5\n1\n0\n"
         "0\n";
 
@@ -464,7 +472,8 @@ TEST(ConsoleMenuIntegrationTest, CoversFullLifecycleAcrossAllThreeTables) {
     EXPECT_NE(output.find("Error: Cannot remove book with existing orders\n"), std::string::npos);
     EXPECT_NE(output.find("Order removed successfully\n"), std::string::npos);
     EXPECT_NE(output.find("Removed books: 1\n"), std::string::npos);
-    EXPECT_NE(output.find("Total books: 1\nTotal price: 450\nAverage price: 450\n"), std::string::npos);
+    EXPECT_NE(output.find("Total books: 1\n"), std::string::npos);
+    EXPECT_NE(output.find("Total price: 450\nAverage price: 450\n"), std::string::npos);
     EXPECT_NE(output.find("Error: Cannot remove author with existing books\n"), std::string::npos);
 
     EXPECT_EQ(env.bookRepository.findAll().size(), 1U);

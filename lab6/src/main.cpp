@@ -10,6 +10,7 @@
 #include "factories/BookRegistry.hpp"
 #include "factories/CriteriaComposerRegistry.hpp"
 #include "factories/CriteriaComposers.hpp"
+#include "factories/CriteriaConfiguration.hpp"
 #include "factories/CriteriaRegistry.hpp"
 #include "models/Author.hpp"
 #include "models/Book.hpp"
@@ -95,7 +96,7 @@ void registerCriteriaComposers(bookstore::factories::CriteriaComposerRegistry& c
     composerRegistry.registerComposer("and", std::make_unique<factories::AndCriteriaComposer>());
     composerRegistry.registerComposer("or", std::make_unique<factories::OrCriteriaComposer>());
     composerRegistry.registerComposer("not", std::make_unique<factories::NotCriteriaComposer>());
-    composerRegistry.registerComposer("xor", std::make_unique<factories::XorCriteriaComposer>());
+    composerRegistry.registerComposer("oneOf", std::make_unique<factories::OneOfCriteriaComposer>());
 }
 
 }
@@ -112,6 +113,7 @@ int main() {
         registerBookTypes(bookRegistry);
         registerCriteria(criteriaRegistry, authorRepository);
         registerCriteriaComposers(composerRegistry);
+        bookstore::factories::validateCriteriaConfiguration(criteriaRegistry, composerRegistry);
 
         authorRepository.add(bookstore::models::Author(1, "J.R.R.", "Tolkien", "United Kingdom"));
         authorRepository.add(bookstore::models::Author(2, "Robert", "Martin", "USA"));

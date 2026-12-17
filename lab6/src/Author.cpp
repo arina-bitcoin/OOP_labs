@@ -24,14 +24,6 @@ int Author::getId() const noexcept {
     return id_;
 }
 
-const std::string& Author::getFirstName() const noexcept {
-    return firstName_;
-}
-
-const std::string& Author::getLastName() const noexcept {
-    return lastName_;
-}
-
 std::string Author::getFullName() const {
     return firstName_ + " " + lastName_;
 }

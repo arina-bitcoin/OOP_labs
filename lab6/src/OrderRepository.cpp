@@ -1,5 +1,7 @@
 #include "repositories/OrderRepository.hpp"
 
+#include <algorithm>
+#include <iterator>
 #include <stdexcept>
 
 namespace bookstore::repositories {
@@ -26,9 +28,8 @@ std::vector<models::Order> OrderRepository::findAll() const {
     std::vector<models::Order> result;
     result.reserve(orders_.size());
 
-    for (const auto& entry : orders_) {
-        result.push_back(entry.second);
-    }
+    std::transform(
+        orders_.begin(), orders_.end(), std::back_inserter(result), [](const auto& entry) { return entry.second; });
 
     return result;
 }

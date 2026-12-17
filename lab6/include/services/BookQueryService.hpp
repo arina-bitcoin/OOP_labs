@@ -23,6 +23,8 @@ private:
     BookInfoEnricher enricher_;
     std::map<std::string, std::unique_ptr<IBookMetric>> metrics_;
 
+    const IBookMetric& metricFor(const std::string& metricKey) const;
+
 public:
     BookQueryService(
         const repositories::IBookReader& bookRepository, const repositories::IAuthorReader& authorRepository);
@@ -33,8 +35,8 @@ public:
     std::vector<models::BookInfo> getAllBooks() const override;
     std::vector<models::BookInfo> findBooks(const criteria::IBookCriteria& criterion) const override;
     std::size_t countBooks(const criteria::IBookCriteria& criterion) const override;
-    double calculateTotalPrice() const override;
-    double calculateAveragePrice() const override;
+    double calculateTotal(const std::string& metricKey) const override;
+    double calculateAverage(const std::string& metricKey) const override;
     std::vector<std::string> metricKeys() const override;
     std::vector<models::BookInfo> getTopN(const std::string& metricKey, std::size_t count) const override;
 };

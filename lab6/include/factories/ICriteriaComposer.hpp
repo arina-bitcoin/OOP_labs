@@ -23,7 +23,6 @@ class ICriteriaComposerCatalog {
 public:
     virtual ~ICriteriaComposerCatalog() = default;
 
-    virtual bool hasComposer(const std::string& mode) const = 0;
     virtual std::vector<std::string> registeredModes() const = 0;
     virtual const ICriteriaComposer& composerFor(const std::string& mode) const = 0;
 };

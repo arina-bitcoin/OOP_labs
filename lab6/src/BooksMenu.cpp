@@ -99,13 +99,7 @@ void BooksMenu::removeBooksByCriteria() {
     std::cout << "Removed books: " << removed << '\n';
 }
 
-void BooksMenu::showBookStatistics() const {
-    std::cout << "Total books: " << bookQueries_.getAllBooks().size() << '\n'
-              << "Total price: " << bookQueries_.calculateTotalPrice() << '\n'
-              << "Average price: " << bookQueries_.calculateAveragePrice() << '\n';
-}
-
-void BooksMenu::showTopBooks() const {
+std::string BooksMenu::readMetricKey() const {
     const auto metrics = bookQueries_.metricKeys();
     std::cout << "Available metrics: ";
     for (const auto& metric : metrics) {
@@ -113,7 +107,19 @@ void BooksMenu::showTopBooks() const {
     }
     std::cout << '\n';
 
-    const std::string metric = input_.readString("Metric: ");
+    return input_.readString("Metric: ");
+}
+
+void BooksMenu::showBookStatistics() const {
+    std::cout << "Total books: " << bookQueries_.getAllBooks().size() << '\n';
+
+    const std::string metric = readMetricKey();
+    std::cout << "Total " << metric << ": " << bookQueries_.calculateTotal(metric) << '\n'
+              << "Average " << metric << ": " << bookQueries_.calculateAverage(metric) << '\n';
+}
+
+void BooksMenu::showTopBooks() const {
+    const std::string metric = readMetricKey();
     const int count = input_.readInt("Number of books: ");
 
     if (count < 0) {

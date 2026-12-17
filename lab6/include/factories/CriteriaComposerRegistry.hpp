@@ -16,7 +16,6 @@ private:
 public:
     void registerComposer(std::string mode, std::unique_ptr<ICriteriaComposer> composer);
 
-    bool hasComposer(const std::string& mode) const override;
     std::vector<std::string> registeredModes() const override;
     const ICriteriaComposer& composerFor(const std::string& mode) const override;
 };

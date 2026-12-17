@@ -12,8 +12,6 @@ TEST(AuthorTest, CreatesAuthorAndBuildsFullName) {
     const Author author(1, "J.R.R.", "Tolkien", "United Kingdom");
 
     EXPECT_EQ(author.getId(), 1);
-    EXPECT_EQ(author.getFirstName(), "J.R.R.");
-    EXPECT_EQ(author.getLastName(), "Tolkien");
     EXPECT_EQ(author.getFullName(), "J.R.R. Tolkien");
     EXPECT_EQ(author.getCountry(), "United Kingdom");
 }
