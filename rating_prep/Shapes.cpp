@@ -17,9 +17,6 @@
 // Реализовать operator<< через виртуальный print, без ручного перебора типов.
 // Отдельно продемонстрировать typeid и dynamic_cast, объяснив, почему они не нужны для обычного расчёта площади.
 // Через clone() создать независимую копию набора.
-// Дополнительная мини-задача
-
-// Постройте иерархию Person → Student, Employee → WorkingStudent. Используйте виртуальное наследование Person, покажите порядок конструирования и объясните, почему виртуальную базу инициализирует WorkingStudent.
 
 
 #include <algorithm>
@@ -117,12 +114,13 @@ public:
         a_ = a; b_= b; c_ = c;
     }
 
-    double area() const override {
+    double area() const noexcept override {
         double pp = perimeter() / 2;
         double res = std::sqrt(pp * (pp - a_) * (pp - b_) * (pp - c_));
         return res;
     }
-    double perimeter() const override {return a_ + b_ + c_; }
+    double perimeter() const noexcept override {return a_ + b_ + c_; }
+
     std::unique_ptr<Shape> clone() const override {
         return std::make_unique<Triangle>(*this);
     }
