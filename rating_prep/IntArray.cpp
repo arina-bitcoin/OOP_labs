@@ -70,11 +70,13 @@ public:
             std::copy(other.data_, other.data_ + size_, data_);
         }
     }
-    IntArray& operator=(const IntArray& other){
-        if (this == &other) {return *this; }
+    IntArray& operator=(const IntArray& other) {
+        if (this == &other) {
+            return *this;
+        }
         int* new_data = other.size_ > 0 ? new int[other.size_] : nullptr;
-        if (other.size_ > 0 ){
-            std::copy(other.data_, other.data_ + size_, new_data);
+        if (other.size_ > 0) {
+            std::copy(other.data_, other.data_ + other.size_, new_data);
         }
         delete[] data_;
         data_ = new_data;
