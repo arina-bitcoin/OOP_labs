@@ -121,3 +121,4 @@ int main() {
     } catch (const std::invalid_argument& error) {
         std::cerr << "Ошибка вычисления: " << error.what() << '\n';
     }
+}
